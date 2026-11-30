@@ -26,6 +26,14 @@ import {
   speechSupported,
   toggleAudio,
 } from "./feedback.js";
+import {
+    backendEnabled,
+    getDrills,
+    saveWorkout,
+    startSession,
+    updateSession
+} from "./api.js";
+
 
 const DEMO_MULTIPLIER = 15; // demo speed so a review isn't a 4-minute wait
 
@@ -70,6 +78,51 @@ const s = {
 };
 
 let timer = null;
+// Keep requests in order so finishing cannot overtake starting.
+let backendSession = null;
+let backendQueue = Promise.resolve();
+let backendPaused = false;
+
+function syncBackend(action) {
+  backendQueue = backendQueue.then(action).catch(error => {
+    console.error("StickSmart backend sync failed:", error);
+  });
+}
+
+function startBackend(workout) {
+  if (!backendEnabled) return;
+  const names = [...workout];
+  syncBackend(async () => {
+    backendSession = null;
+    backendPaused = false;
+    console.info("StickSmart: creating workout", names);
+    const drills = await getDrills();
+    const steps = names.map(name => {
+      const local = getDrill(name);
+      const drill = drills.find(d => d.name === local?.name);
+      if (!drill || !local) throw new Error("Unknown drill: " + name);
+      return { drill_id: drill.drill_id, target_seconds: local.activeSeconds };
+    });
+    const saved = await saveWorkout("Training Workout", steps);
+    console.info("StickSmart: workout saved", saved.workout_id);
+    const session = await startSession(saved.workout_id);
+    backendSession = session.session_id;
+    console.info("StickSmart: session started", backendSession);
+  });
+}
+
+function syncSession(action, body = null) {
+  syncBackend(async () => {
+    if (backendSession === null) return;
+    if (action === "pause" && backendPaused) return;
+    if (action === "resume" && !backendPaused) return;
+    const result = await updateSession(backendSession, action, body);
+    console.info("StickSmart: session " + action, result.session_id);
+    if (action === "pause") backendPaused = true;
+    if (action === "resume") backendPaused = false;
+    if (action === "finish" || action === "abort") backendSession = null;
+  });
+}
 const listeners = new Set();
 
 export function subscribe(fn) {
@@ -254,6 +307,7 @@ function continueNext() {
 }
 
 function finish(early) {
+  if (!s.activeRun) return;
   s.endedEarly = early;
   // A drill with some active time that was not completed counts as partial.
   s.partial =
@@ -268,6 +322,11 @@ function finish(early) {
   // Persist the real session metrics for Progress (TRI-23). Recorded once per
   // finished session, whether completed or ended early.
   recordSession(s);
+    // Save the completed session to MySQL
+  syncSession(early ? "abort" : "finish", {
+      completed_count: s.completedCount,
+      partial: s.partial
+  });
   notify("phase");
 }
 
@@ -301,8 +360,10 @@ export function beginSession({ workout, source, mode = "timer" }) {
   s.audioSupported = speechSupported();
   cancelSpeech();
   startLoop();
+  startBackend(s.workout);
   notify("phase");
 }
+  
 
 export function startCountdown() {
   s.phase = "countdown";
@@ -318,9 +379,14 @@ export function startNow() {
 }
 
 export function togglePause() {
-  s.paused = !s.paused;
-  if (s.paused) cancelSpeech(); // pause silences in-flight audio prompts
-  notify("phase");
+    if (!s.activeRun || s.confirmOpen) return;
+    s.paused = !s.paused;
+
+    syncSession(s.paused ? "pause" : "resume");
+
+    if (s.paused) cancelSpeech();
+
+    notify("phase");
 }
 
 // Mute / unmute spoken prompts (visual cues always remain). Persists.
@@ -345,11 +411,13 @@ export function skipRest() {
 
 export function openEndConfirm() {
   s.confirmOpen = true;
+  if (!s.paused) syncSession("pause");
   notify("phase");
 }
 
 export function keepGoing() {
   s.confirmOpen = false;
+  if (!s.paused) syncSession("resume");
   notify("phase");
 }
 
@@ -364,6 +432,12 @@ export function toggleDemo() {
 
 // Tear down and leave the session (back to the training list).
 export function resetSession() {
+  if (s.activeRun) {
+    syncSession("abort", {
+      completed_count: s.completedCount,
+      partial: s.phase === "active" && s.currentActiveElapsed > 0
+    });
+  }
   s.activeRun = false;
   s.phase = "ready";
   s.prompt = null;

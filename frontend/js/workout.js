@@ -185,3 +185,12 @@ export function reorderActive(from, to) {
   setListFor(state.source, list);
   notify();
 }
+
+// Replace the custom list without changing the preset.
+export function replaceCustom(names) {
+  state.custom = [...names];
+  state.removed = null;
+  state.source = "custom";
+  save();
+  notify();
+}
