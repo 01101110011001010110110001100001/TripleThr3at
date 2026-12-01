@@ -55,6 +55,17 @@ Always-listening voice mishears things, so the design keeps a mistake cheap:
    stopped on leaving it or reaching the summary.
 7. **Low-confidence rejected.** A positive confidence below 0.5 is treated as a
    mishear (engines that report 0 for continuous results are still accepted).
+8. **The coach's own voice is filtered out.** The microphone also hears the
+   app's spoken tips. Words the coach said (or is about to say) in the last few
+   seconds are removed from the transcript before matching, so a tip can never
+   trigger a command, and "eyes up look forward… pause" still runs **pause**.
+   Because talking over a tip lowers the engine's confidence score, a low score
+   is accepted when what remains after removing the coach's words is a short
+   command.
+9. **Listening recovers by itself.** Browsers stop recognition on silence and
+   some (notably on phones) interrupt it while the page is speaking. Listening
+   restarts after a short delay with back-off if the restart fails, and routine
+   interruptions (`no-speech`, `aborted`) are not shown as errors.
 
 ## Scope decision — what voice does *not* do
 
