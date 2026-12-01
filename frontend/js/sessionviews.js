@@ -9,7 +9,7 @@ import { getPrefs } from "./prefs.js";
 import { drillDiagram } from "./diagram.js";
 import { getState } from "./session.js";
 import { CUE } from "./feedback.js";
-import { getVoiceStatus } from "./voice.js";
+import { getVoiceStatus, isVoiceEnabled } from "./voice.js";
 
 function tag(label) {
   return `<span class="tag tag--orange">${label}</span>`;
@@ -116,6 +116,11 @@ function confirmDialog(detail) {
     <div class="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title">
       <h2 id="confirm-title">End workout early?</h2>
       <p>${detail}</p>
+      ${
+        isVoiceEnabled()
+          ? `<p class="confirm-voice"><span aria-hidden="true">🎙</span> Say <b>“Yes”</b> to end, or <b>“Keep going”</b>.</p>`
+          : ""
+      }
       <div class="confirm-actions">
         <button type="button" class="btn btn--secondary" data-action="keep-going">Keep going</button>
         <button type="button" class="btn btn--danger" data-action="confirm-end">End workout</button>
