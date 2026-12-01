@@ -88,6 +88,10 @@ drill runs a phase cycle:
 - **Live coaching:** heads-up / posture reminders and a "ten seconds left"
   prompt. Every cue uses an **icon + words** (never colour alone). **Audio
   prompts** can be muted, and pausing silences them.
+  **Test audio** on the Ready screen plays a sample prompt. On iPhone/iPad,
+  Safari only allows spoken prompts after a tap, so the app unlocks speech on
+  your first tap (e.g. Choose Training Mode); if you hear nothing, turn off
+  Silent mode and turn the volume up.
 - **Hands-free voice (optional):** say *Start · Pause · Resume · Skip · End*. It's
   off by default, exposes only those commands, and "End" opens a confirmation so
   a mishear can't end your session. Browsers without speech recognition simply
