@@ -1961,3 +1961,95 @@ h3 { color: var(--navy); }
   .welcome-stat b { font-size: 1.15rem; }
   .welcome-stat em { margin-top: 6px; }
 }
+
+/* =====================================================================
+   TRI-35 — Review settings, restore order, auto-next, available space
+   ===================================================================== */
+
+/* Per-drill settings sit on their own line under each review row. */
+.reorder-row { flex-wrap: wrap; }
+/* Keep the drill name readable: on narrow screens the move controls wrap instead. */
+.reorder-info { flex: 1 1 9rem; }
+.reorder-row .move-controls { margin-left: auto; }
+.drill-settings {
+  flex: 1 1 100%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line);
+}
+.drill-setting {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  min-width: 0;
+}
+.drill-setting > span:first-child {
+  font: 500 0.66rem var(--font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.drill-setting select,
+.drill-setting input {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid #b8c5cf;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.92rem;
+}
+.drill-setting select:focus-visible,
+.drill-setting input:focus-visible { border-color: var(--blue); }
+.drill-setting__goal { display: flex; align-items: center; gap: 6px; }
+.drill-setting__goal input { flex: 1 1 auto; min-width: 0; }
+.drill-setting__goal small { color: var(--muted); font-size: 0.8rem; white-space: nowrap; }
+.drill-setting--static b {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+/* Restore original order */
+.editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-top: 14px;
+}
+.editor-actions span { color: var(--muted); font-size: 0.82rem; }
+.editor-actions .btn:disabled { opacity: 0.5; cursor: default; box-shadow: none; }
+
+/* Auto-next switch in the planned-session summary */
+.auto-next {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 16px 0 4px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.auto-next .setting__label b { display: block; font-size: 0.92rem; }
+.auto-next .setting__label small { display: block; color: var(--muted); font-size: 0.8rem; margin-top: 2px; }
+
+/* Space fit on drill cards (text + icon, not colour alone) */
+.space-fact svg { color: var(--blue); }
+.space-fact--warn { color: #7a5212; }
+.space-fact--warn svg { color: #b36b00; }
+.setup-field .field-hint { display: block; margin-top: 6px; }
+
+@media (max-width: 540px) {
+  .drill-settings { grid-template-columns: 1fr 1fr; }
+  .drill-settings > :first-child { grid-column: 1 / -1; }
+}
