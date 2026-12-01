@@ -2076,3 +2076,23 @@ h3 { color: var(--navy); }
 
 /* iPhone: "Tap to keep listening" when the phone stops the mic */
 .voice-resume { width: 100%; margin: 8px 0 4px; min-height: 52px; }
+
+/* ?debug — on-screen speech / mic log for diagnosing phones */
+.speech-debug {
+  position: fixed;
+  left: 8px;
+  right: 8px;
+  bottom: calc(72px + env(safe-area-inset-bottom));
+  z-index: 50;
+  max-height: 40vh;
+  overflow: auto;
+  margin: 0;
+  padding: 8px 10px;
+  background: #071b35e6;
+  color: #d7f5d0;
+  font: 11px/1.4 var(--font-mono);
+  white-space: pre-wrap;
+  border-radius: 8px;
+  pointer-events: none;
+}
+@media (min-width: 768px) { .speech-debug { left: auto; width: 420px; bottom: 12px; } }

@@ -120,3 +120,13 @@ with a microphone** (the in-app Browser pane blocks mic capture), per the
 | `frontend/js/sessionviews.js` | `renderVoice()` / `renderVoiceInner()` — the voice panel shown in every session phase. |
 | `frontend/js/app.js` | `handleVoiceCommand()` routes commands to the session controls; disables voice on summary / leaving the session. |
 | `frontend/css/styles.css` | `.voice*` panel styles. |
+
+## Diagnosing a phone: the speech debug log
+
+Open the live site with `?debug` before the `#`, e.g.
+`…/TripleThr3at/?debug#/home`. A small log appears at the bottom of the screen
+showing what happens to every spoken prompt (unlocked, speak() called,
+speaking, finished, error, skipped and why) and to the microphone (listening,
+paused for the coach, restarted, errors). It stays on across reloads until you
+open the site with `?debug=off`. Take a screenshot of it after a drill to see
+exactly where speech or listening stops.

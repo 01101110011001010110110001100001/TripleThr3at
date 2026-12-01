@@ -17,6 +17,37 @@
 
 const AUDIO_KEY = "ss_feedback_audio";
 
+// --- Speech debug log (?debug) ---------------------------------------------
+// Open the site with ?debug (e.g. …/TripleThr3at/?debug#/home) to show an
+// on-screen log of what happens to every spoken prompt and the microphone.
+// ?debug=off turns it off again. Used to diagnose phones we can't test here.
+const DEBUG_KEY = "ss_debug";
+let debugOn = false;
+try {
+  const q = new URLSearchParams(location.search).get("debug");
+  if (q === "off") localStorage.removeItem(DEBUG_KEY);
+  else if (q !== null) localStorage.setItem(DEBUG_KEY, "1");
+  debugOn = localStorage.getItem(DEBUG_KEY) === "1";
+} catch {
+  /* no storage / no location (tests) */
+}
+const debugLines = [];
+let debugListener = null;
+export function debugEnabled() {
+  return debugOn;
+}
+export function onDebugLog(fn) {
+  debugListener = fn;
+}
+export function dlog(msg) {
+  if (!debugOn) return;
+  const t = new Date();
+  const stamp = `${t.getMinutes()}:${String(t.getSeconds()).padStart(2, "0")}.${String(t.getMilliseconds()).padStart(3, "0").slice(0, 1)}`;
+  debugLines.push(`${stamp} ${msg}`);
+  if (debugLines.length > 14) debugLines.shift();
+  if (debugListener) debugListener(debugLines);
+}
+
 // Cue kinds → accessible glyph + spoken label + tone class (for CSS only).
 // Glyphs are monochrome Unicode that render without relying on colour.
 export const CUE = {
@@ -170,20 +201,31 @@ function startUtterance(text) {
       hooks.afterSpeak(); // nothing more to say: let voice.js resume the mic
     }
   };
-  u.onend = done;
-  u.onerror = done;
+  u.onstart = () => dlog(`▶ speaking: ${text.slice(0, 40)}`);
+  u.onend = () => {
+    dlog("■ finished");
+    done();
+  };
+  u.onerror = (e) => {
+    dlog(`✗ speech error: ${(e && e.error) || "?"}`);
+    done();
+  };
   current = u;
   // Some browsers occasionally never fire onend; don't let the queue stall.
   // If this fires early the next prompt still queues behind the current one
   // natively (speak() without cancel), so it still won't cut it off.
   clearTimeout(watchdog);
-  watchdog = setTimeout(done, 2000 + text.length * 120);
+  watchdog = setTimeout(() => {
+    if (current === u) dlog("⏱ no end event — moving on");
+    done();
+  }, 2000 + text.length * 120);
   const synth = window.speechSynthesis;
   const go = () => {
     if (current !== u) return; // cancelled while waiting
     // iOS Safari can leave speech stuck "paused" (e.g. after the screen
     // locked or the app was backgrounded); nothing plays until resumed.
     if (synth.paused) synth.resume();
+    dlog(`→ speak() (speaking=${synth.speaking} pending=${synth.pending} paused=${synth.paused})`);
     synth.speak(u);
   };
   const micPaused = !!(hooks.beforeSpeak && hooks.beforeSpeak());
@@ -191,19 +233,29 @@ function startUtterance(text) {
   else go();
 }
 
-// Call from a tap handler (app.js). Speaks a silent, empty utterance once so
-// iOS Safari allows the timer-driven prompts that follow. Harmless elsewhere.
+// Call from a tap handler (app.js). Speaks a silent utterance so iOS Safari
+// allows the timer-driven prompts that follow. Done on every training tap
+// (not just the first) while nothing is playing, so a later cancel or audio
+// interruption can't leave speech locked. Harmless elsewhere.
 export function unlockSpeech() {
-  if (unlocked || !speechSupported()) return;
+  if (!speechSupported() || current) return;
   try {
-    const u = new SpeechSynthesisUtterance(" ");
+    const synth = window.speechSynthesis;
+    if (synth.speaking || synth.pending) return;
+    const u = new SpeechSynthesisUtterance(".");
     u.volume = 0;
-    if (window.speechSynthesis.paused) window.speechSynthesis.resume();
-    window.speechSynthesis.speak(u);
+    u.rate = 2;
+    if (synth.paused) synth.resume();
+    synth.speak(u);
+    if (!unlocked) dlog("unlocked speech from a tap");
     unlocked = true;
   } catch {
     /* try again on the next tap */
   }
+}
+
+export function isSpeechUnlocked() {
+  return unlocked;
 }
 
 // "Test audio" button: must run inside a tap, so it also unlocks speech.
@@ -243,9 +295,18 @@ export function cancelSpeech() {
   clearTimeout(watchdog);
   if (wasSpeaking && hooks.afterSpeak) hooks.afterSpeak(); // e.g. paused mid-tip
   if (!speechSupported()) return;
-  lastCancelAt = Date.now();
+  // Only cancel when one of our prompts is playing or queued: iOS Safari can
+  // go silent after a needless cancel(), and it would also cancel the silent
+  // unlock utterance from the same tap.
   try {
-    window.speechSynthesis.cancel();
+    const synth = window.speechSynthesis;
+    // Our own prompts only — never the silent unlock (which shows up as
+    // "pending"/"speaking" while it waits to play).
+    if (wasSpeaking) {
+      lastCancelAt = Date.now();
+      dlog("cancel speech");
+      synth.cancel();
+    }
   } catch {
     /* ignore */
   }
@@ -254,11 +315,19 @@ export function cancelSpeech() {
 // Speak a short prompt without interrupting one already being spoken.
 // Returns true if it was spoken or queued, false if audio is off/unavailable.
 export function speak(text, { priority = PRIORITY.tip, force = false } = {}) {
-  if (!audioEnabled() || !text) return false;
-  if (suppressed && !force) return false;
+  if (!text) return false;
+  if (!audioEnabled()) {
+    dlog(`skip (audio ${speechSupported() ? "muted" : "unsupported"}): ${String(text).slice(0, 30)}`);
+    return false;
+  }
+  if (suppressed && !force) {
+    dlog(`skip (on-screen only while voice is on): ${String(text).slice(0, 30)}`);
+    return false;
+  }
   text = String(text);
   if (current) {
     if (!pending || priority >= pending.priority) pending = { text, priority };
+    dlog(`queued: ${text.slice(0, 30)}`);
     return true;
   }
   speakNow(text);
