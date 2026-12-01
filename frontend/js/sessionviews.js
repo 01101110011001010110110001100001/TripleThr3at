@@ -8,7 +8,7 @@ import { formatDuration, targetLabel } from "./drills.js";
 import { getPrefs } from "./prefs.js";
 import { drillDiagram } from "./diagram.js";
 import { getState } from "./session.js";
-import { CUE } from "./feedback.js";
+import { CUE, isAppleMobile } from "./feedback.js";
 import { getVoiceStatus, isVoiceEnabled } from "./voice.js";
 
 function tag(label) {
@@ -72,6 +72,22 @@ function audioControl(st) {
       <span class="coach-glyph" aria-hidden="true">${on ? "♪" : CUE.unavailable.glyph}</span>
       <span>Audio prompts: <b>${on ? "On" : "Muted"}</b></span>
     </button>`;
+}
+
+// Ready screen only: a "Test audio" tap plays a sample prompt (and, on iPhone,
+// unlocks speech), plus a hint about the iPhone Silent switch.
+function audioTest(st) {
+  if (!st.audioSupported || !st.audioOn) return "";
+  return `
+    <button type="button" class="coach-audio coach-audio--test" data-action="test-audio">
+      <span class="coach-glyph" aria-hidden="true">▶</span><span>Test audio</span>
+    </button>`;
+}
+
+function iphoneAudioHint(st) {
+  return st.audioSupported && st.audioOn && isAppleMobile()
+    ? `<p class="audio-pref__note"><b>On iPhone:</b> if you don’t hear the test, turn off Silent mode and turn the volume up.</p>`
+    : "";
 }
 
 // The live coaching panel body. Rendered inline in the active view and swapped
@@ -155,7 +171,8 @@ function ready(st) {
       ${demoToggle(st)}
 
       <div class="audio-pref">
-        ${audioControl(st)}
+        <div class="audio-pref__row">${audioControl(st)}${audioTest(st)}</div>
+        ${iphoneAudioHint(st)}
         <p class="audio-pref__note">Spoken heads-up and “ten seconds left” prompts play during each drill. Visual cues always show; pause silences prompts and you can mute anytime.</p>
       </div>
 

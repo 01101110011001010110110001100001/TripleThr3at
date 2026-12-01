@@ -2068,3 +2068,8 @@ h3 { color: var(--navy); }
 }
 .skip-drill-ready { width: 100%; margin-top: 10px; min-height: 52px; }
 .summary-drill.is-skipped .summary-status { color: var(--muted); }
+
+/* Audio prompts: toggle + "Test audio" side by side */
+.audio-pref__row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.coach-audio--test { min-height: 44px; }
+.coach-audio { min-height: 44px; }

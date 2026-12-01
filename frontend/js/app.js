@@ -20,7 +20,7 @@ import {
   setPref,
   resetPrefs,
 } from "./prefs.js";
-import { toggleAudio } from "./feedback.js";
+import { toggleAudio, unlockSpeech, testSpeech } from "./feedback.js";
 import {
   subscribe,
   addToCustom,
@@ -319,6 +319,11 @@ viewEl.addEventListener("click", (e) => {
   const trigger = e.target.closest("[data-action]");
   if (!trigger) return;
 
+  // iPhone Safari only speaks after speech was started from a tap; any tap on
+  // a control (Choose Training Mode, Start, …) unlocks it for the timer-driven
+  // prompts that follow. No-op after the first time.
+  unlockSpeech();
+
   const action = trigger.dataset.action;
   const name = trigger.dataset.name;
   const slug = trigger.dataset.slug;
@@ -425,6 +430,9 @@ viewEl.addEventListener("click", (e) => {
       break;
     case "toggle-demo":
       toggleDemo();
+      break;
+    case "test-audio":
+      testSpeech();
       break;
     case "toggle-audio":
       toggleAudioPrompts();

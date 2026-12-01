@@ -93,6 +93,14 @@ export function toggleAudio() {
 
 export const PRIORITY = { tip: 1, key: 2 };
 
+// iPhone/iPad Safari only lets a page speak once speech has been started from
+// a tap. Our prompts are spoken from timers, so the first tap in the training
+// flow "unlocks" speech with a silent utterance (see unlockSpeech / app.js).
+let unlocked = false;
+// iOS Safari can drop an utterance spoken immediately after cancel().
+let lastCancelAt = 0;
+const AFTER_CANCEL_MS = 250;
+
 let current = null; // utterance being spoken
 let pending = null; // { text, priority } waiting for the current one to finish
 let watchdog = null;
@@ -148,7 +156,49 @@ function startUtterance(text) {
   // natively (speak() without cancel), so it still won't cut it off.
   clearTimeout(watchdog);
   watchdog = setTimeout(done, 2000 + text.length * 120);
-  window.speechSynthesis.speak(u);
+  const synth = window.speechSynthesis;
+  const go = () => {
+    if (current !== u) return; // cancelled while waiting
+    // iOS Safari can leave speech stuck "paused" (e.g. after the screen
+    // locked or the app was backgrounded); nothing plays until resumed.
+    if (synth.paused) synth.resume();
+    synth.speak(u);
+  };
+  if (Date.now() - lastCancelAt < AFTER_CANCEL_MS) setTimeout(go, AFTER_CANCEL_MS);
+  else go();
+}
+
+// Call from a tap handler (app.js). Speaks a silent, empty utterance once so
+// iOS Safari allows the timer-driven prompts that follow. Harmless elsewhere.
+export function unlockSpeech() {
+  if (unlocked || !speechSupported()) return;
+  try {
+    const u = new SpeechSynthesisUtterance(" ");
+    u.volume = 0;
+    if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+    window.speechSynthesis.speak(u);
+    unlocked = true;
+  } catch {
+    /* try again on the next tap */
+  }
+}
+
+// "Test audio" button: must run inside a tap, so it also unlocks speech.
+export function testSpeech() {
+  unlockSpeech();
+  if (!audioEnabled()) return false;
+  return speak("Audio prompts are on. You'll hear tips like this during each drill.", {
+    priority: PRIORITY.key,
+  });
+}
+
+// iPhone / iPad (including iPadOS reporting as a Mac), for the silent-mode hint.
+export function isAppleMobile() {
+  if (typeof navigator === "undefined") return false;
+  return (
+    /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
+  );
 }
 
 function speakNow(text) {
@@ -167,6 +217,7 @@ export function cancelSpeech() {
   current = null;
   clearTimeout(watchdog);
   if (!speechSupported()) return;
+  lastCancelAt = Date.now();
   try {
     window.speechSynthesis.cancel();
   } catch {
