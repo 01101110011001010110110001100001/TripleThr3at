@@ -2073,3 +2073,6 @@ h3 { color: var(--navy); }
 .audio-pref__row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .coach-audio--test { min-height: 44px; }
 .coach-audio { min-height: 44px; }
+
+/* iPhone: "Tap to keep listening" when the phone stops the mic */
+.voice-resume { width: 100%; margin: 8px 0 4px; min-height: 52px; }

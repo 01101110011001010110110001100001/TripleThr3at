@@ -13,6 +13,7 @@ import {
   toggleVoice,
   disableVoice,
   isVoiceEnabled,
+  resumeListening,
 } from "./voice.js";
 import {
   getPrefs,
@@ -436,6 +437,10 @@ viewEl.addEventListener("click", (e) => {
       break;
     case "toggle-audio":
       toggleAudioPrompts();
+      break;
+    case "resume-voice":
+      resumeListening();
+      updateVoiceDisplay();
       break;
     case "toggle-voice":
       toggleVoice();

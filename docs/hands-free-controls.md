@@ -73,6 +73,13 @@ Always-listening voice mishears things, so the design keeps a mistake cheap:
    some (notably on phones) interrupt it while the page is speaking. Listening
    restarts after a short delay with back-off if the restart fails, and routine
    interruptions (`no-speech`, `aborted`) are not shown as errors.
+10. **iPhone / iPad.** iOS can't listen and speak at once: when the page speaks,
+    it stops the microphone, and it won't restart it without a tap. So while
+    voice control is on (iPhone/iPad only), coaching tips are **shown but not
+    spoken** — the panel says so — and **Test audio** still plays. If the phone
+    stops the mic anyway, voice stays on and shows **Tap to keep listening**;
+    a "mic blocked" message (and voice switching off) only happens if the mic
+    never started at all.
 
 ## Scope decision — what voice does *not* do
 
