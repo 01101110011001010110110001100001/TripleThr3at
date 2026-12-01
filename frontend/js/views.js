@@ -668,8 +668,11 @@ function progress() {
   const m = prog.month;
   const at = prog.allTime;
 
+  const skippedNote = L.skippedCount ? ` · ${L.skippedCount} skipped` : "";
   const latestStatus = L.endedEarly
-    ? (L.partial ? "Ended early · 1 drill partial" : "Ended early")
+    ? (L.partial ? "Ended early · 1 drill partial" : "Ended early") + skippedNote
+    : L.skippedCount
+    ? `Workout finished${skippedNote}`
     : "Full workout complete";
 
   const recList =
@@ -691,7 +694,7 @@ function progress() {
           <div class="metric">
             <small>DRILLS COMPLETED</small>
             <b>${L.completedCount} of ${L.plannedCount}</b>
-            <span>${L.source === "custom" ? "Custom workout" : "Preset workout"}</span>
+            <span>${L.source === "custom" ? "Custom workout" : "Preset workout"}${L.skippedCount ? ` · ${L.skippedCount} skipped` : ""}</span>
           </div>
           <div class="metric">
             <small>ACTIVE TIME</small>

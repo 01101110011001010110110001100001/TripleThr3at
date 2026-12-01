@@ -76,6 +76,8 @@ function notify() {
 export function recordSession(snap) {
   if (!snap || !Array.isArray(snap.workout) || !snap.workout.length) return null;
   const completedCount = Math.max(0, Math.min(snap.completedCount || 0, snap.workout.length));
+  // Per-drill outcome, so a skipped drill is never credited as completed.
+  const statuses = Array.isArray(snap.statuses) ? snap.statuses.slice(0, snap.workout.length) : null;
   const record = {
     ts: Date.now(),
     source: snap.source || "custom",
@@ -83,6 +85,8 @@ export function recordSession(snap) {
     workout: [...snap.workout],
     plannedCount: snap.workout.length,
     completedCount,
+    skippedCount: statuses ? statuses.filter((x) => x === "skipped").length : 0,
+    statuses,
     partial: !!snap.partial,
     endedEarly: !!snap.endedEarly,
     activeSeconds: Math.round(snap.activeElapsed || 0),
@@ -118,6 +122,15 @@ function inWindow(fromDaysAgo, toDaysAgo) {
   return records.filter((r) => r.ts >= start && r.ts < end + 1);
 }
 
+// Indexes of the drills actually completed in a record. Newer records store a
+// per-drill status; older ones (before skipping existed) completed in order.
+function completedIndexes(r) {
+  if (Array.isArray(r.statuses)) {
+    return r.statuses.map((st, i) => (st === "completed" ? i : -1)).filter((i) => i >= 0);
+  }
+  return Array.from({ length: r.completedCount || 0 }, (_, i) => i);
+}
+
 // Aggregate a set of records. `byFocus` counts COMPLETED drills per focus only.
 export function summarize(list) {
   const sum = {
@@ -125,6 +138,7 @@ export function summarize(list) {
     activeSeconds: 0,
     restSeconds: 0,
     drillsCompleted: 0,
+    drillsSkipped: 0,
     fullCompletions: 0,
     byFocus: {},
   };
@@ -133,11 +147,13 @@ export function summarize(list) {
     sum.activeSeconds += r.activeSeconds || 0;
     sum.restSeconds += r.restSeconds || 0;
     sum.drillsCompleted += r.completedCount || 0;
-    if (!r.endedEarly) sum.fullCompletions += 1;
-    for (let i = 0; i < r.completedCount; i++) {
+    sum.drillsSkipped += r.skippedCount || 0;
+    // "Full" means every planned drill was done: not ended early, none skipped.
+    if (!r.endedEarly && !r.skippedCount) sum.fullCompletions += 1;
+    completedIndexes(r).forEach((i) => {
       const d = getDrill(r.workout[i]);
       if (d && sum.byFocus[d.focus] != null) sum.byFocus[d.focus] += 1;
-    }
+    });
   });
   return sum;
 }

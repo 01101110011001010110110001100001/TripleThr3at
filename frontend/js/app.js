@@ -45,6 +45,7 @@ import {
   togglePause,
   completeNow,
   skipRest,
+  skipDrill,
   openEndConfirm,
   keepGoing,
   confirmEnd,
@@ -204,6 +205,9 @@ function updateVoiceDisplay() {
 // second must come at least CONFIRM_GAP_MS after the dialog opened so one
 // stretched-out or duplicated "end" can't do both steps.
 const CONFIRM_GAP_MS = 1500;
+// A voice "skip" this soon after rest hands over to the next countdown is
+// treated as late for the rest, not as "skip the next drill".
+const SKIP_GRACE_MS = 2000;
 let confirmOpenedAt = 0;
 
 function handleVoiceCommand(cmd) {
@@ -228,7 +232,13 @@ function handleVoiceCommand(cmd) {
       if (st.paused && !st.confirmOpen) togglePause();
       break;
     case "skip":
-      if (st.phase === "rest" && !st.paused) skipRest();
+      // On the rest screen "skip" skips the rest; during a drill (or its Ready
+      // screen / countdown) it skips the drill, same as the Skip Drill button.
+      if (st.phase === "rest") skipRest();
+      else if (st.phase === "countdown" && Date.now() - st.countdownFromRestAt < SKIP_GRACE_MS) {
+        // Rest just ended (or was just skipped): this "skip" was almost
+        // certainly meant for the rest, so don't also skip the next drill.
+      } else if (["ready", "countdown", "active"].includes(st.phase)) skipDrill();
       break;
     case "end":
       if (st.activeRun) {
@@ -400,6 +410,9 @@ viewEl.addEventListener("click", (e) => {
       break;
     case "skip-rest":
       skipRest();
+      break;
+    case "skip-drill":
+      skipDrill();
       break;
     case "end-confirm":
       openEndConfirm();

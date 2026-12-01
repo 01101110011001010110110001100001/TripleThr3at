@@ -13,8 +13,8 @@ voice is only ever additive, never a replacement:
 - Controls use `.large-ctrl` / `.large-start`: **≥64px tall, ≥140px wide**,
   which clears the WCAG 2.5.5 target-size guidance comfortably for gloved taps.
 - The transport verbs are always reachable by touch: **Start** (Ready /
-  countdown), **Pause / Resume**, **Complete Drill**, **Skip Rest**, and **End
-  Workout**.
+  countdown), **Pause / Resume**, **Complete Drill**, **Skip Drill**, **Skip
+  Rest**, and **End Workout**.
 - **Destructive actions confirm.** "End Workout" opens a confirmation dialog
   before anything is discarded, so neither a fat-fingered tap nor a misheard
   voice command can end a session outright.
@@ -31,7 +31,7 @@ the touch buttons, so it inherits their phase guards. Exposed commands:
 | **"Start" / "begin"** | Start the countdown | Ready screen only |
 | **"Pause" / "hold"** | Pause the timer | Active / countdown / rest |
 | **"Resume" / "continue"** | Resume from pause | Only while paused |
-| **"Skip"** | Skip the rest period | Rest screen only |
+| **"Skip"** | On the rest screen: skip the rest. During a drill (or its Ready / countdown): skip the drill | A "skip" in the first 2 s of a countdown that started from rest is ignored, so a late "skip the rest" can't also skip the next drill |
 | **"End" / "stop" / "finish" / "quit"** | Open the End-Workout confirmation | Never ends directly |
 | **"Yes"** (or "End" again) | End the workout | Only while that dialog is open, ≥1.5 s after it opened |
 | **"Keep going" / "No" / "Resume"** | Close the dialog and carry on | Only while that dialog is open |

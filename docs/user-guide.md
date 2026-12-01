@@ -78,8 +78,10 @@ drill runs a phase cycle:
 
 ![Guided session — active drill](images/session-active.jpg)
 
-- **Big, glove-friendly controls:** Pause/Resume, Complete Drill, Skip Rest
-  (goes straight into the next drill's countdown), and End Workout (which
+- **Big, glove-friendly controls:** Pause/Resume, Complete Drill, **Skip Drill**
+  (moves straight on; the drill shows as *Skipped* in results and Progress and
+  never counts as completed — on the last drill it reads *Skip & Finish*), Skip
+  Rest (goes straight into the next drill's countdown), and End Workout (which
   confirms first).
 - **Pause-aware timers:** paused time and time spent in the end-workout dialog are
   excluded from your elapsed totals.
@@ -93,8 +95,9 @@ drill runs a phase cycle:
 - **Demo speed** (on by default) runs timers ~15× so you can review the flow
   quickly; turn it off on the Ready screen for real-time training.
 
-At the end, the **Summary** shows drills completed (full vs. ended-early, with any
-partial drill marked), elapsed active and rest time, and that it was timer-only.
+At the end, the **Summary** shows each drill as Completed, Skipped, Partially
+completed or Not started, the drills-completed count (with how many were
+skipped), elapsed active and rest time, and that it was timer-only.
 
 ## 5. See your progress
 
