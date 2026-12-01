@@ -1,6 +1,6 @@
 // Drill movement diagrams (TRI-11).
 // Lightweight inline-SVG rink sketches, one motion path per drill, matching
-// the navy diagram cards in the final Figma prototype. The dashed orange
+// the light rink diagram cards in the final Figma prototype. The dashed orange
 // line is the puck/player path; blue dots are markers.
 
 const PATHS = {
