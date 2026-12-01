@@ -58,6 +58,9 @@ const s = {
   restElapsed: 0,
   currentActiveElapsed: 0, // active time on the current drill (for "partial")
   completedCount: 0, // drills fully completed
+  skippedCount: 0, // drills the player chose to skip
+  outcome: [], // per drill index: "completed" | "skipped" (unset = not finished)
+  countdownFromRestAt: 0, // when a countdown began straight after rest (voice-skip guard)
   partial: false, // current drill partially done when ended early
   paused: false,
   confirmOpen: false,
@@ -154,7 +157,7 @@ function tick() {
     if (s.restRemaining <= 0) {
       // Rest ran out: count down into the next drill, or wait on Ready if the
       // player turned "Automatically start next drill" off.
-      continueNext({ auto: getPrefs().autoNext });
+      continueNext({ auto: getPrefs().autoNext, fromRest: true });
     } else {
       notify("tick");
     }
@@ -247,7 +250,8 @@ export function ingestTrackingEvent(evt) {
 // Completing the current drill — guarded so it only fires once per drill.
 function completeDrill() {
   if (s.phase !== "active") return;
-  s.completedCount = s.index + 1;
+  s.outcome[s.index] = "completed";
+  s.completedCount = s.outcome.filter((o) => o === "completed").length;
   const isLast = s.index >= s.workout.length - 1;
   if (isLast) {
     finish(false);
@@ -266,7 +270,7 @@ function completeDrill() {
 
 // Advance to the next drill. With `auto`, go straight into its three-second
 // countdown; otherwise wait on the Ready screen for the player.
-function continueNext({ auto = false } = {}) {
+function continueNext({ auto = false, fromRest = false } = {}) {
   s.index += 1;
   if (s.index >= s.workout.length) {
     finish(false);
@@ -275,6 +279,7 @@ function continueNext({ auto = false } = {}) {
   if (auto) {
     s.phase = "countdown";
     s.countdown = 3;
+    s.countdownFromRestAt = fromRest ? Date.now() : 0;
   } else {
     s.phase = "ready";
   }
@@ -285,7 +290,7 @@ function finish(early) {
   s.endedEarly = early;
   // A drill with some active time that was not completed counts as partial.
   s.partial =
-    early && s.phase === "active" && s.currentActiveElapsed > 0;
+    early && s.phase === "active" && s.currentActiveElapsed > 0 && !s.outcome[s.index];
   s.phase = "summary";
   s.activeRun = false;
   s.paused = false;
@@ -295,7 +300,7 @@ function finish(early) {
   stopLoop();
   // Persist the real session metrics for Progress (TRI-23). Recorded once per
   // finished session, whether completed or ended early.
-  recordSession(s);
+  recordSession({ ...s, statuses: s.workout.map((_, i) => statusAt(i)) });
   notify("phase");
 }
 
@@ -316,6 +321,8 @@ export function beginSession({ workout, source, mode = "timer", config = {} }) {
   s.restElapsed = 0;
   s.currentActiveElapsed = 0;
   s.completedCount = 0;
+  s.skippedCount = 0;
+  s.outcome = [];
   s.partial = false;
   s.paused = false;
   s.confirmOpen = false;
@@ -366,11 +373,41 @@ export function completeNow() {
   completeDrill();
 }
 
+// Skip the current drill (Ready, countdown, or mid-drill). It is recorded as
+// "skipped" — never as completed — and any active time already spent on it
+// still counts, because it really happened. The next drill follows straight
+// away: its countdown starts (or, if skipped from Ready, its Ready screen).
+// Skipping the last drill finishes the workout.
+export function skipDrill() {
+  if (!s.activeRun || s.confirmOpen) return;
+  if (!["ready", "countdown", "active"].includes(s.phase)) return;
+  const fromReady = s.phase === "ready";
+  s.outcome[s.index] = "skipped";
+  s.skippedCount = s.outcome.filter((o) => o === "skipped").length;
+  s.paused = false;
+  s.prompt = null;
+  cancelSpeech(); // don't keep coaching a drill the player left
+  if (s.index >= s.workout.length - 1) {
+    s.phase = "skipped"; // not "active", so finish() doesn't mark it partial
+    finish(false);
+    return;
+  }
+  continueNext({ auto: !fromReady });
+}
+
+// Per-drill result for the summary: completed / skipped / partial / not started.
+function statusAt(i) {
+  if (s.outcome[i]) return s.outcome[i];
+  if (s.partial && i === s.index) return "partial";
+  return "not-started";
+}
+
 // Skip the rest period: the player chose to move on, so go into the next
 // drill's countdown (TRI-5: "Skipping rest should also lead into a countdown").
 export function skipRest() {
   if (s.phase !== "rest") return;
-  continueNext({ auto: true });
+  s.paused = false; // moving on — don't land in a frozen countdown
+  continueNext({ auto: true, fromRest: true });
 }
 
 export function openEndConfirm() {
@@ -411,5 +448,6 @@ export function getState() {
     ...s,
     drill: s.workout.length ? currentDrill() : null,
     drills: s.workout.map((_, i) => drillAt(i)),
+    statuses: s.workout.map((_, i) => statusAt(i)),
   };
 }

@@ -162,6 +162,7 @@ function ready(st) {
       ${renderVoice()}
 
       <button type="button" class="btn btn--primary large-start" data-action="start-countdown">Start 3-Second Touch Countdown</button>
+      <button type="button" class="btn btn--secondary skip-drill-ready" data-action="skip-drill">${skipLabel(st)}</button>
     </section>`;
 }
 
@@ -181,6 +182,7 @@ function countdown(st) {
       <div class="countdown-actions">
         <button type="button" class="large-ctrl" data-action="toggle-pause">${st.paused ? "▶ Resume" : "Ⅱ Pause"}</button>
         <button type="button" class="large-ctrl secondary" data-action="start-now">Start now</button>
+        <button type="button" class="large-ctrl secondary" data-action="skip-drill">${skipLabel(st)}</button>
       </div>
       ${renderVoice()}
       ${st.confirmOpen ? confirmDialog("The countdown is paused. The summary will preserve the current drill as not started.") : ""}
@@ -219,6 +221,7 @@ function active(st) {
       <div class="active-controls">
         <button type="button" class="large-ctrl" data-action="toggle-pause"><b aria-hidden="true">${st.paused ? "▶" : "Ⅱ"}</b><span>${st.paused ? "Resume" : "Pause"}</span></button>
         <button type="button" class="large-ctrl primary" data-action="complete-drill"><b aria-hidden="true">✓</b><span>Complete Drill</span></button>
+        <button type="button" class="large-ctrl skip-ctrl" data-action="skip-drill"><b aria-hidden="true">⏭</b><span>${skipLabel(st)}</span></button>
       </div>
 
       ${renderVoice()}
@@ -272,22 +275,22 @@ function summary(st) {
   const n = st.workout.length;
   const early = st.endedEarly;
   const completed = st.completedCount;
+  const skipped = st.skippedCount;
+  const STATUS = {
+    completed: ["✓", "Completed", "is-done"],
+    skipped: ["⏭", "Skipped", "is-skipped"],
+    partial: ["◐", "Partially completed", "is-partial"],
+    "not-started": ["○", "Not started", ""],
+  };
 
   const rows = st.workout
     .map((name, i) => {
       const d = st.drills[i];
-      const done = i < completed;
-      const partial = st.partial && i === completed;
-      const statusIcon = done ? "✓" : partial ? "◐" : "○";
-      const statusText = done
-        ? "Completed"
-        : partial
-        ? "Partially completed"
-        : "Not started";
+      const [statusIcon, statusText, statusClass] = STATUS[st.statuses[i]] || STATUS["not-started"];
       const goal =
         d.measurement === "repetitions" ? targetLabel(d) : "Timed technique goal";
       return `
-      <li class="summary-drill ${done ? "is-done" : partial ? "is-partial" : ""}">
+      <li class="summary-drill ${statusClass}">
         <span class="summary-status" aria-hidden="true">${statusIcon}</span>
         <div>
           <b>${name}</b>
@@ -301,11 +304,13 @@ function summary(st) {
     <section class="view view--session session-summary">
       <div class="summary-hero">
         <div class="trophy" aria-hidden="true">${early ? "◷" : "★"}</div>
-        ${tag(early ? "WORKOUT ENDED EARLY" : "WORKOUT COMPLETE")}
-        <h1>${early ? "Good work <em>showing up.</em>" : "Workout <em>complete.</em>"}</h1>
+        ${tag(early ? "WORKOUT ENDED EARLY" : skipped ? "WORKOUT FINISHED" : "WORKOUT COMPLETE")}
+        <h1>${early ? "Good work <em>showing up.</em>" : skipped ? "Workout <em>finished.</em>" : "Workout <em>complete.</em>"}</h1>
         <p>${
           early
             ? "This summary includes only the training and rest time completed before you stopped."
+            : skipped
+            ? `You reached the end of the workout. ${skipped} ${skipped === 1 ? "drill was" : "drills were"} skipped and ${skipped === 1 ? "isn’t" : "aren’t"} counted as completed.`
             : "You completed every selected drill in the planned order."
         }</p>
       </div>
@@ -314,7 +319,11 @@ function summary(st) {
         <div class="metric">
           <small>COMPLETED DRILLS</small>
           <b>${completed} of ${n}</b>
-          <span>${st.partial ? "1 partially completed" : early ? "Stopped before the next drill" : "Full workout"}</span>
+          <span>${[
+            skipped ? `${skipped} skipped` : "",
+            st.partial ? "1 partially completed" : "",
+            !skipped && !st.partial ? (early ? "Stopped before the next drill" : "Full workout") : "",
+          ].filter(Boolean).join(" · ")}</span>
         </div>
         <div class="metric">
           <small>ELAPSED ACTIVE TIME</small>
@@ -341,6 +350,11 @@ function summary(st) {
 }
 
 // --- Shared bits ---------------------------------------------------------
+
+// "Skip Drill" on the last drill finishes the workout, so say so.
+function skipLabel(st) {
+  return st.index >= st.workout.length - 1 ? "Skip & Finish" : "Skip Drill";
+}
 
 function demoToggle(st) {
   return `

@@ -2056,3 +2056,15 @@ h3 { color: var(--navy); }
 
 /* Voice hint inside the End-workout dialog */
 .confirm-voice { margin: 0 0 4px; font-size: 0.9rem; color: var(--blue-strong); }
+
+/* =====================================================================
+   Skip drill
+   ===================================================================== */
+.skip-ctrl { background: var(--paper); grid-column: 1 / -1; } /* phones: full-width row under Pause / Complete */
+.skip-ctrl.large-ctrl { min-height: 56px; }
+@media (min-width: 600px) {
+  .active-controls { grid-template-columns: 1fr 1.2fr 1fr; }
+  .skip-ctrl { grid-column: auto; }
+}
+.skip-drill-ready { width: 100%; margin-top: 10px; min-height: 52px; }
+.summary-drill.is-skipped .summary-status { color: var(--muted); }
