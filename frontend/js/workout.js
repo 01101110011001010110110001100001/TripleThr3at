@@ -9,9 +9,22 @@
 // on separate working copies so editing them never touches the custom list
 // (Figma: "a ready-made sequence kept separate from your custom workout").
 //
+// Each source also keeps per-drill settings — duration, goal (target count)
+// and rest after — chosen on the review screen (TRI-5). Settings are keyed by
+// drill name, so reordering, "Restore original order", and undo never lose
+// them. Custom settings persist with the custom workout.
+//
 // Views read state through the getters and re-render via subscribe().
 
-import { PRESET_DRILLS } from "./drills.js";
+import {
+  PRESET_DRILLS,
+  getDrill,
+  durationOptions,
+  restOptions,
+  configureList,
+  TARGET_MIN,
+  TARGET_MAX,
+} from "./drills.js";
 
 const STORAGE_KEY = "sticksmart.workout.v1";
 
@@ -21,6 +34,10 @@ const state = {
   preset: [...PRESET_DRILLS], // working copy edited on the preset review
   recommended: [...PRESET_DRILLS], // working copy edited on the recommended review
   removed: null, // { name, index, source } — last removal, for Undo
+  // Per-drill settings for each source: { [drillName]: { activeSeconds, restSeconds, targetCount } }
+  config: { custom: {}, preset: {}, recommended: {} },
+  // The order each review opened with, for "Restore original order".
+  original: { custom: [], preset: [...PRESET_DRILLS], recommended: [...PRESET_DRILLS] },
 };
 
 const listeners = new Set();
@@ -32,7 +49,12 @@ function load() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return;
     const saved = JSON.parse(raw);
-    if (Array.isArray(saved.custom)) state.custom = saved.custom;
+    if (Array.isArray(saved.custom)) state.custom = saved.custom.filter((n) => getDrill(n));
+    if (saved.config && typeof saved.config === "object") {
+      for (const [name, cfg] of Object.entries(saved.config)) {
+        if (getDrill(name) && cfg && typeof cfg === "object") state.config.custom[name] = { ...cfg };
+      }
+    }
   } catch {
     /* private mode / blocked storage — run with defaults */
   }
@@ -40,7 +62,7 @@ function load() {
 
 function save() {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ custom: state.custom }));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ custom: state.custom, config: state.config.custom }));
   } catch {
     /* ignore — persistence is a convenience, not a requirement */
   }
@@ -92,6 +114,21 @@ export function getCustom() {
   return [...state.custom];
 }
 
+// Per-drill settings map for a source (defaults to the one being reviewed).
+export function getConfig(source = state.source) {
+  return { ...(state.config[source] || {}) };
+}
+
+// The reviewed list resolved to drill objects with their settings applied.
+export function getActiveDrills() {
+  return configureList(listFor(state.source), state.config[state.source]);
+}
+
+// Is the reviewed list still in the order the review opened with?
+export function isOriginalOrder() {
+  return restoredOrder().join("|") === listFor(state.source).join("|");
+}
+
 export function getRemoved() {
   return state.removed;
 }
@@ -107,8 +144,13 @@ export function isInCustom(name) {
 // review starts clean.
 export function reviewSource(source) {
   state.source = source;
-  if (source === "preset") state.preset = [...PRESET_DRILLS];
-  if (source === "recommended") state.recommended = [...PRESET_DRILLS];
+  if (source === "preset" || source === "recommended") {
+    state[source] = [...PRESET_DRILLS];
+    state.config[source] = {};
+    state.original[source] = [...PRESET_DRILLS];
+  } else {
+    state.original.custom = [...state.custom];
+  }
   state.removed = null;
   notify();
 }
@@ -183,5 +225,43 @@ export function reorderActive(from, to) {
   const [moved] = list.splice(from, 1);
   list.splice(to, 0, moved);
   setListFor(state.source, list);
+  notify();
+}
+
+// --- Per-drill settings (review screen) ------------------------------------
+
+// Change one setting for a drill in the reviewed list. Values are validated
+// against the same options the review offers; anything else is ignored.
+export function setDrillSetting(name, key, value) {
+  const drill = getDrill(name);
+  if (!drill || !listFor(state.source).includes(name)) return;
+  const n = Number(value);
+  let ok = false;
+  if (key === "activeSeconds") ok = durationOptions(drill).includes(n);
+  else if (key === "restSeconds") ok = restOptions(drill).includes(n);
+  else if (key === "targetCount")
+    ok = drill.measurement === "repetitions" && Number.isInteger(n) && n >= TARGET_MIN && n <= TARGET_MAX;
+  if (!ok) {
+    notify(); // re-render so the control shows the committed value again
+    return;
+  }
+  const map = state.config[state.source];
+  map[name] = { ...(map[name] || {}), [key]: n };
+  if (state.source === "custom") save();
+  notify();
+}
+
+// The opening order, keeping only drills still in the list and appending any
+// added since (so restoring never drops or re-adds drills).
+function restoredOrder() {
+  const list = listFor(state.source);
+  const original = state.original[state.source] || [];
+  const kept = original.filter((n) => list.includes(n));
+  return kept.concat(list.filter((n) => !kept.includes(n)));
+}
+
+// "Restore original order" — order only; settings and removals stay as they are.
+export function restoreOriginalOrder() {
+  setListFor(state.source, restoredOrder());
   notify();
 }

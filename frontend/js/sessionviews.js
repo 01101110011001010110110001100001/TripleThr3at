@@ -4,7 +4,8 @@
 // Controls use data-action attributes wired in app.js; big .large-ctrl / touch
 // targets keep the controls usable with gloves.
 
-import { getDrill, formatDuration, targetLabel } from "./drills.js";
+import { formatDuration, targetLabel } from "./drills.js";
+import { getPrefs } from "./prefs.js";
 import { drillDiagram } from "./diagram.js";
 import { getState } from "./session.js";
 import { CUE } from "./feedback.js";
@@ -225,7 +226,8 @@ function active(st) {
 
 function rest(st) {
   const n = st.workout.length;
-  const next = getDrill(st.workout[st.index + 1]);
+  const next = st.drills[st.index + 1];
+  const autoNext = getPrefs().autoNext;
   const nextGoal =
     next.measurement === "repetitions" ? targetLabel(next) : "complete the full interval";
   return `
@@ -234,7 +236,9 @@ function rest(st) {
       ${tag(`DRILL ${st.index + 1} OF ${n} COMPLETE`)}
       <h1>Rest</h1>
       <div class="rest-timer" data-bind="rest-remaining" role="timer" aria-live="off">${formatDuration(st.restRemaining)}</div>
-      <p>${st.paused ? "Rest paused · the next drill will not start yet." : "Rest ends on the next drill’s Ready screen."}</p>
+      <p>${st.paused ? "Rest paused · the next drill will not start yet." : autoNext
+        ? "When rest ends, a three-second countdown starts the next drill."
+        : "When rest ends, the next drill waits on its Ready screen."}</p>
 
       <section class="next-drill">
         <span>NEXT · DRILL ${st.index + 2} OF ${n}</span>
@@ -247,7 +251,7 @@ function rest(st) {
 
       <div class="rest-actions">
         <button type="button" class="large-ctrl dark" data-action="toggle-pause">${st.paused ? "Resume Rest" : "Pause Rest"}</button>
-        <button type="button" class="large-ctrl" data-action="skip-rest">Skip Rest · Ready Next Drill</button>
+        <button type="button" class="large-ctrl" data-action="skip-rest">Skip Rest · Start Next Drill</button>
         <button type="button" class="end-rest" data-action="end-confirm">End workout early</button>
       </div>
 
@@ -266,7 +270,7 @@ function summary(st) {
 
   const rows = st.workout
     .map((name, i) => {
-      const d = getDrill(name);
+      const d = st.drills[i];
       const done = i < completed;
       const partial = st.partial && i === completed;
       const statusIcon = done ? "✓" : partial ? "◐" : "○";

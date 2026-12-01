@@ -7,6 +7,7 @@
 export const DRILLS = [
   {
     slug: "figure-eight-control",
+    space: "small", // smallest training space that fits the drill layout
     name: "Figure Eight Control",
     focus: "Puck control",
     goal: "Build control through wide, consistent puck paths.",
@@ -32,6 +33,7 @@ export const DRILLS = [
   },
   {
     slug: "edgework-circuit",
+    space: "medium", // smallest training space that fits the drill layout
     name: "Edgework Circuit",
     focus: "Coordination",
     goal: "Coordinate lateral footwork with controlled puck movement.",
@@ -58,6 +60,7 @@ export const DRILLS = [
   },
   {
     slug: "quick-hands-ladder",
+    space: "small", // smallest training space that fits the drill layout
     name: "Quick Hands Ladder",
     focus: "Speed",
     goal: "Increase hand speed without losing control.",
@@ -82,6 +85,7 @@ export const DRILLS = [
   },
   {
     slug: "head-up-challenge",
+    space: "small", // smallest training space that fits the drill layout
     name: "Head-Up Challenge",
     focus: "Awareness",
     goal: "Keep your eyes forward while controlling the puck.",
@@ -122,6 +126,74 @@ export function getDrill(key) {
   );
 }
 
+// --- Per-drill workout settings ------------------------------------------
+// The review screen lets players change each drill's duration, goal, and the
+// rest after it (TRI-5 / Figma "drill-settings"). Choices mirror the Figma
+// selects; the drill's own default is always offered too.
+
+export const DURATION_OPTIONS = [120, 180, 240, 300];
+export const REST_OPTIONS = [30, 45, 60];
+export const TARGET_MIN = 1;
+export const TARGET_MAX = 999;
+
+// Parse "Target: 80 loops" → { count: 80, unit: "loops" } (null for timed drills).
+function parseTarget(drill) {
+  if (!drill || drill.measurement !== "repetitions") return null;
+  const m = /(\d+)\s*(.*)$/.exec(drill.reps || "");
+  return m ? { count: Number(m[1]), unit: m[2].trim() || "reps" } : null;
+}
+
+export function durationOptions(drill) {
+  return [...new Set([...DURATION_OPTIONS, drill.activeSeconds])].sort((a, b) => a - b);
+}
+
+export function restOptions(drill) {
+  return [...new Set([...REST_OPTIONS, drill.restSeconds])].sort((a, b) => a - b);
+}
+
+// A catalog drill with a player's saved settings applied. Unknown or
+// out-of-range values fall back to the catalog default.
+export function configureDrill(drill, cfg = {}) {
+  if (!drill) return null;
+  const base = parseTarget(drill);
+  const activeSeconds = durationOptions(drill).includes(cfg.activeSeconds)
+    ? cfg.activeSeconds
+    : drill.activeSeconds;
+  const restSeconds = restOptions(drill).includes(cfg.restSeconds)
+    ? cfg.restSeconds
+    : drill.restSeconds;
+  const count =
+    base && Number.isInteger(cfg.targetCount) && cfg.targetCount >= TARGET_MIN && cfg.targetCount <= TARGET_MAX
+      ? cfg.targetCount
+      : base && base.count;
+  return {
+    ...drill,
+    activeSeconds,
+    restSeconds,
+    time: formatDuration(activeSeconds),
+    targetCount: base ? count : null,
+    targetUnit: base ? base.unit : null,
+    defaultTargetCount: base ? base.count : null,
+  };
+}
+
+// Resolve an ordered list of drill names with a { name: settings } map.
+export function configureList(names, config = {}) {
+  return names.map((n) => configureDrill(getDrill(n), config[n])).filter(Boolean);
+}
+
+// --- Training space --------------------------------------------------------
+
+export const SPACE_LEVELS = ["small", "medium", "large"];
+export const SPACE_LABELS = { small: "Small", medium: "Medium", large: "Large" };
+
+// Does a drill's layout fit the player's available space?
+export function fitsSpace(drill, space) {
+  const need = SPACE_LEVELS.indexOf(drill.space || "small");
+  const have = SPACE_LEVELS.indexOf(space);
+  return have === -1 || need <= have;
+}
+
 // --- Time helpers --------------------------------------------------------
 
 // mm:ss
@@ -131,23 +203,19 @@ export function formatDuration(totalSeconds) {
   return `${m}:${String(s).padStart(2, "0")}`;
 }
 
-// Planned totals for an ordered list of drill names. Rest is counted between
-// drills only (no rest after the final drill), matching the Figma math.
-export function computeTotals(names) {
-  const active = names.reduce((sum, n) => {
-    const d = getDrill(n);
-    return sum + (d ? d.activeSeconds : 0);
-  }, 0);
-  const rest = names.slice(0, -1).reduce((sum, n) => {
-    const d = getDrill(n);
-    return sum + (d ? d.restSeconds : 0);
-  }, 0);
+// Planned totals for an ordered list of drill names, with optional per-drill
+// settings. Rest is counted between drills only (no rest after the final
+// drill), matching the Figma math.
+export function computeTotals(names, config = {}) {
+  const drills = configureList(names, config);
+  const active = drills.reduce((sum, d) => sum + d.activeSeconds, 0);
+  const rest = drills.slice(0, -1).reduce((sum, d) => sum + d.restSeconds, 0);
   return { active, rest, total: active + rest };
 }
 
-// Suggested-target line used on cards and detail.
+// Suggested-target line used on cards, review, session and results.
 export function targetLabel(drill) {
-  return drill.measurement === "repetitions"
-    ? drill.reps.replace(/^Target:\s*/, "")
-    : "complete the full interval";
+  if (drill.measurement !== "repetitions") return "complete the full interval";
+  if (drill.targetCount != null) return `${drill.targetCount} ${drill.targetUnit}`;
+  return drill.reps.replace(/^Target:\s*/, "");
 }

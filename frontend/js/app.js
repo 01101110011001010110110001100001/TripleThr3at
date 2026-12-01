@@ -33,6 +33,9 @@ import {
   reviewSource,
   getActive,
   getSource,
+  getConfig,
+  setDrillSetting,
+  restoreOriginalOrder,
 } from "./workout.js";
 import {
   subscribe as subscribeSession,
@@ -262,7 +265,14 @@ viewEl.addEventListener("focusin", (e) => {
 });
 
 // Text preferences (e.g. the guest display name) commit on change (blur/Enter).
+// Per-drill review settings (duration / goal / rest) also commit on change.
 viewEl.addEventListener("change", (e) => {
+  const setting = e.target.closest("[data-drill-setting]");
+  if (setting) {
+    pendingFocus = `#${setting.id}`;
+    setDrillSetting(setting.dataset.name, setting.dataset.drillSetting, setting.value);
+    return;
+  }
   const input = e.target.closest('input[data-pref]');
   if (!input) return;
   pendingFocus = `#${input.id}`;
@@ -308,6 +318,11 @@ viewEl.addEventListener("click", (e) => {
       undoRemoval();
       break;
 
+    case "restore-order":
+      pendingFocus = ".reorder-info"; // the button disables itself once restored
+      restoreOriginalOrder();
+      break;
+
     case "move-up":
       pendingFocus = `[data-action="move-up"][data-index="${index - 1}"]`;
       moveInActive(index, -1);
@@ -346,7 +361,7 @@ viewEl.addEventListener("click", (e) => {
 
     case "choose-mode":
       // Begin the guided timer session from the chosen order (TRI-12).
-      beginSession({ workout: getActive(), source: getSource(), mode: "timer" });
+      beginSession({ workout: getActive(), source: getSource(), mode: "timer", config: getConfig() });
       location.hash = "#/session";
       break;
 
@@ -443,10 +458,19 @@ viewEl.addEventListener("click", (e) => {
 // --- Drag-and-drop reordering (review page) -------------------------------
 
 let dragFrom = null;
+let pointerInSettings = false; // pressing inside a row's settings must not start a drag
+
+viewEl.addEventListener("pointerdown", (e) => {
+  pointerInSettings = !!e.target.closest(".drill-settings");
+});
 
 viewEl.addEventListener("dragstart", (e) => {
   const row = e.target.closest(".reorder-row");
   if (!row) return;
+  if (pointerInSettings) {
+    e.preventDefault(); // let the select / number input behave normally
+    return;
+  }
   dragFrom = Number(row.dataset.index);
   row.classList.add("is-dragging");
   e.dataTransfer.effectAllowed = "move";

@@ -14,7 +14,8 @@
 //   "tick"  — only a timer value changed (update the time display in place)
 //   "phase" — structural change (re-render the view)
 
-import { getDrill } from "./drills.js";
+import { getDrill, configureDrill } from "./drills.js";
+import { getPrefs } from "./prefs.js";
 import { recordSession } from "./history.js";
 import {
   reminderRotation,
@@ -42,6 +43,7 @@ const s = {
   mode: "timer", // "timer" (built here) | "camera" (simulated — TRI-15)
   source: "custom",
   workout: [], // snapshot of the chosen drill order (names)
+  config: {}, // snapshot of per-drill settings { name: { activeSeconds, restSeconds, targetCount } }
   index: 0,
   phase: "ready", // ready | countdown | active | rest | summary
   countdown: 3,
@@ -97,8 +99,13 @@ function stopLoop() {
   timer = null;
 }
 
+// A drill in the session with the player's review settings applied.
+function drillAt(i) {
+  return configureDrill(getDrill(s.workout[i]), s.config[s.workout[i]]);
+}
+
 function currentDrill() {
-  return getDrill(s.workout[s.index]);
+  return drillAt(s.index);
 }
 
 function tick() {
@@ -139,7 +146,9 @@ function tick() {
     s.restRemaining -= dec;
     s.restElapsed += dec;
     if (s.restRemaining <= 0) {
-      continueNext();
+      // Rest ran out: count down into the next drill, or wait on Ready if the
+      // player turned "Automatically start next drill" off.
+      continueNext({ auto: getPrefs().autoNext });
     } else {
       notify("tick");
     }
@@ -237,19 +246,26 @@ function completeDrill() {
     s.phase = "rest";
     s.restRemaining = d.restSeconds;
   } else {
-    continueNext();
+    continueNext({ auto: getPrefs().autoNext });
     return;
   }
   notify("phase");
 }
 
-function continueNext() {
+// Advance to the next drill. With `auto`, go straight into its three-second
+// countdown; otherwise wait on the Ready screen for the player.
+function continueNext({ auto = false } = {}) {
   s.index += 1;
   if (s.index >= s.workout.length) {
     finish(false);
     return;
   }
-  s.phase = "ready";
+  if (auto) {
+    s.phase = "countdown";
+    s.countdown = 3;
+  } else {
+    s.phase = "ready";
+  }
   notify("phase");
 }
 
@@ -273,11 +289,12 @@ function finish(early) {
 
 // --- Public controls -----------------------------------------------------
 
-export function beginSession({ workout, source, mode = "timer" }) {
+export function beginSession({ workout, source, mode = "timer", config = {} }) {
   s.activeRun = true;
   s.mode = mode;
   s.source = source;
   s.workout = [...workout];
+  s.config = JSON.parse(JSON.stringify(config || {}));
   s.index = 0;
   s.phase = "ready";
   s.countdown = 3;
@@ -337,10 +354,11 @@ export function completeNow() {
   completeDrill();
 }
 
-// Skip the rest period and advance to the next drill.
+// Skip the rest period: the player chose to move on, so go into the next
+// drill's countdown (TRI-5: "Skipping rest should also lead into a countdown").
 export function skipRest() {
   if (s.phase !== "rest") return;
-  continueNext();
+  continueNext({ auto: true });
 }
 
 export function openEndConfirm() {
@@ -377,5 +395,9 @@ export function isActive() {
 
 // Read-only snapshot for the views.
 export function getState() {
-  return { ...s, drill: s.workout.length ? currentDrill() : null };
+  return {
+    ...s,
+    drill: s.workout.length ? currentDrill() : null,
+    drills: s.workout.map((_, i) => drillAt(i)),
+  };
 }
