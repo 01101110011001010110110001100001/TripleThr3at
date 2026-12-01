@@ -44,7 +44,9 @@ Always-listening voice mishears things, so the design keeps a mistake cheap:
 
 1. **Opt-in and not persisted.** Nothing listens until the athlete taps the
    toggle (that tap also triggers the microphone-permission prompt). It is *not*
-   remembered across reloads, so the mic is never opened by surprise.
+   remembered across reloads, so the mic is never opened by surprise. Within one
+   visit, once turned on it stays on for the next workout (restarted by the
+   *Choose Training Mode* tap) until the athlete turns it off.
 2. **Tiny, exact grammar.** Transcripts are matched on **whole words only**, so
    "restart", "upstart", or "I feel great" never fire a command — anything
    outside the five verbs is ignored.
@@ -73,13 +75,14 @@ Always-listening voice mishears things, so the design keeps a mistake cheap:
    some (notably on phones) interrupt it while the page is speaking. Listening
    restarts after a short delay with back-off if the restart fails, and routine
    interruptions (`no-speech`, `aborted`) are not shown as errors.
-10. **iPhone / iPad.** iOS can't listen and speak at once: when the page speaks,
-    it stops the microphone, and it won't restart it without a tap. So while
-    voice control is on (iPhone/iPad only), coaching tips are **shown but not
-    spoken** — the panel says so — and **Test audio** still plays. If the phone
-    stops the mic anyway, voice stays on and shows **Tap to keep listening**;
-    a "mic blocked" message (and voice switching off) only happens if the mic
-    never started at all.
+10. **iPhone / iPad.** iOS can't listen and speak at once: when the page
+    speaks it stops the microphone. So with voice on, the mic is **paused while
+    the coach speaks and restarted right after** (commands said mid-tip aren't
+    heard). If this iPhone refuses that automatic restart, voice stays on,
+    shows **Tap to keep listening** once, and from then on (this visit) tips are
+    **shown on screen instead of spoken** while voice is on — the panel says
+    so. A "mic blocked" message (and voice switching off) only happens if the
+    mic never started at all.
     iPhone Safari also rarely marks speech as "final" and keeps one growing
     transcript ("start … pause … skip"), so on iPhone/iPad the app acts on the
     live transcript: it looks only at the newest words (the last three since

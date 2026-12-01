@@ -11,7 +11,8 @@ import { formatDuration } from "./drills.js";
 import {
   initVoice,
   toggleVoice,
-  disableVoice,
+  suspendVoice,
+  resumeVoiceIfWanted,
   isVoiceEnabled,
   resumeListening,
 } from "./voice.js";
@@ -109,7 +110,7 @@ function router() {
   // Leaving the guided session tears down its timers and stops voice listening.
   if (route !== "session") {
     resetSession();
-    if (isVoiceEnabled()) disableVoice();
+    if (isVoiceEnabled()) suspendVoice(); // remembered for the next workout
   }
   render(route, param);
   closeDrawer({ restoreFocus: false });
@@ -181,7 +182,7 @@ subscribeSession((reason) => {
   } else rerenderInPlace();
   // Voice listening is scoped to an in-progress session: stop it once the
   // workout ends so the mic isn't left open on the summary screen.
-  if (getSessionState().phase === "summary" && isVoiceEnabled()) disableVoice();
+  if (getSessionState().phase === "summary" && isVoiceEnabled()) suspendVoice();
 });
 
 // --- Hands-free voice control (TRI-18) -----------------------------------
@@ -398,6 +399,9 @@ viewEl.addEventListener("click", (e) => {
     case "choose-mode":
       // Begin the guided timer session from the chosen order (TRI-12).
       beginSession({ workout: getActive(), source: getSource(), mode: "timer", config: getConfig() });
+      // Voice was on in an earlier workout this visit: turn it back on now,
+      // inside this tap (iPhone only starts the mic from a tap).
+      resumeVoiceIfWanted();
       location.hash = "#/session";
       break;
 
