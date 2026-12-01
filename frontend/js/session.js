@@ -23,6 +23,8 @@ import {
   TEN_SECONDS_CUE,
   speak,
   cancelSpeech,
+  isSpeaking,
+  PRIORITY,
   audioEnabled,
   speechSupported,
   toggleAudio,
@@ -30,11 +32,14 @@ import {
 
 const DEMO_MULTIPLIER = 15; // demo speed so a review isn't a 4-minute wait
 
-// Live-feedback cadence (all measured in real drill-seconds, so the schedule is
-// unaffected by demo speed). Reminders are rate-limited to one per REMINDER_GAP.
+// Live-feedback cadence. The schedule (first reminder, gap between reminders)
+// is in drill-seconds, so it scales with demo speed — but how long a tip stays
+// readable and the minimum spacing between tips are in REAL seconds (timer
+// ticks), so demo speed can never make tips flash past or talk over each other.
 const REMINDER_FIRST = 20; // first reminder after 20s of active time
 const REMINDER_GAP = 45; // minimum active-seconds between reminders
-const PROMPT_TTL = 8; // active-seconds a transient prompt stays on screen
+const PROMPT_TTL = 8; // real seconds a tip stays on screen (longer while still being spoken)
+const MIN_TIP_SPACING = 8; // real seconds between the start of one tip and the next
 const TEN_AT = 10; // "ten seconds left" threshold
 const REMINDER_LOCKOUT = 15; // no reminders inside the final seconds
 
@@ -67,6 +72,7 @@ const s = {
   reminderIndex: 0,
   nextReminderAt: REMINDER_FIRST, // active-elapsed threshold for the next reminder
   tenFired: false, // ten-seconds-left prompt fired for this drill
+  ticksSincePrompt: MIN_TIP_SPACING, // real seconds since the last prompt appeared
   audioOn: audioEnabled(), // spoken prompts on (and supported)
   audioSupported: speechSupported(),
 };
@@ -170,7 +176,8 @@ function enterActive() {
   s.tenFired = false;
   s.prompt = null;
   s.promptTtl = 0;
-  speak(`${d.name}. Go.`);
+  s.ticksSincePrompt = 0; // let "Go" be heard before the first tip
+  speak(`${d.name}. Go.`, { priority: PRIORITY.key });
 }
 
 // --- Live technique feedback (TRI-17) ------------------------------------
@@ -178,22 +185,25 @@ function enterActive() {
 // Show a cue and (if audio is on and the session is running) speak it. Pause
 // silences prompts because the tick is gated by running(), so this is only
 // ever reached while the session is actually running.
-function setPrompt(cue) {
+function setPrompt(cue, priority = PRIORITY.tip) {
   s.prompt = cue;
   s.promptTtl = PROMPT_TTL;
+  s.ticksSincePrompt = 0;
   s.announce += 1; // signals the SR live region to re-announce
-  speak(`${cue.label}. ${cue.text}`);
+  speak(`${cue.label}. ${cue.text}`, { priority });
 }
 
 // Runs once per active tick (never while paused). Returns true when the visible
 // prompt changed, so the caller knows to re-render the coach panel.
 function updateActiveFeedback(prevRemaining, dec) {
   let changed = false;
+  s.ticksSincePrompt += 1; // one tick = one real second
 
-  // Expire the current transient prompt back to the steady reminder.
+  // Expire the current tip back to the steady reminder — counted in real
+  // seconds, and never while it is still being spoken.
   if (s.prompt) {
-    s.promptTtl -= dec;
-    if (s.promptTtl <= 0) {
+    s.promptTtl -= 1;
+    if (s.promptTtl <= 0 && !isSpeaking()) {
       s.prompt = null;
       changed = true;
     }
@@ -201,7 +211,7 @@ function updateActiveFeedback(prevRemaining, dec) {
 
   // Ten-seconds-left prompt — fires once, on crossing into the final window.
   if (!s.tenFired && prevRemaining > TEN_AT && s.activeRemaining <= TEN_AT) {
-    setPrompt(TEN_SECONDS_CUE);
+    setPrompt(TEN_SECONDS_CUE, PRIORITY.key);
     s.tenFired = true;
     return true;
   }
@@ -211,7 +221,9 @@ function updateActiveFeedback(prevRemaining, dec) {
   if (
     s.activeRemaining > REMINDER_LOCKOUT &&
     s.activeElapsed >= s.nextReminderAt &&
-    s.reminders.length
+    s.reminders.length &&
+    s.ticksSincePrompt >= MIN_TIP_SPACING &&
+    !isSpeaking() // wait until the previous tip has finished being spoken
   ) {
     setPrompt(s.reminders[s.reminderIndex % s.reminders.length]);
     s.reminderIndex += 1;

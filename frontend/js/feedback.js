@@ -84,8 +84,65 @@ export function toggleAudio() {
   return setAudio(!audioOn);
 }
 
-// Stop anything currently being spoken (used on pause / leave / new prompt).
+// --- Speech queue ----------------------------------------------------------
+// A prompt is never cut off by the next one. While one is being spoken, at
+// most ONE more waits; a newer prompt replaces a waiting one of the same or
+// lower priority (so stale tips are dropped instead of piling up), and a
+// high-priority prompt ("Go", "ten seconds left") is never replaced by a tip.
+// Only pause / mute / leaving the session stops speech mid-sentence.
+
+export const PRIORITY = { tip: 1, key: 2 };
+
+let current = null; // utterance being spoken
+let pending = null; // { text, priority } waiting for the current one to finish
+let watchdog = null;
+
+// Is something being spoken or waiting? Used to pace new tips (session.js).
+export function isSpeaking() {
+  return !!current || !!pending;
+}
+
+function startUtterance(text) {
+  const u = new SpeechSynthesisUtterance(text);
+  u.rate = 1.0; // a touch slower than before so tips are easy to follow
+  u.pitch = 1;
+  u.volume = 1;
+  u.lang = "en-US";
+  const done = () => {
+    if (current !== u) return; // already finished, cancelled, or superseded
+    clearTimeout(watchdog);
+    current = null;
+    if (pending) {
+      const next = pending;
+      pending = null;
+      speakNow(next.text);
+    }
+  };
+  u.onend = done;
+  u.onerror = done;
+  current = u;
+  // Some browsers occasionally never fire onend; don't let the queue stall.
+  // If this fires early the next prompt still queues behind the current one
+  // natively (speak() without cancel), so it still won't cut it off.
+  clearTimeout(watchdog);
+  watchdog = setTimeout(done, 2000 + text.length * 120);
+  window.speechSynthesis.speak(u);
+}
+
+function speakNow(text) {
+  try {
+    startUtterance(text);
+  } catch {
+    current = null;
+  }
+}
+
+// Stop anything currently being spoken and drop anything waiting (used on
+// pause, mute, and leaving / finishing the session).
 export function cancelSpeech() {
+  pending = null;
+  current = null;
+  clearTimeout(watchdog);
   if (!speechSupported()) return;
   try {
     window.speechSynthesis.cancel();
@@ -94,21 +151,15 @@ export function cancelSpeech() {
   }
 }
 
-// Speak a short prompt. Returns true only if it was actually spoken, so the
-// caller never assumes audio happened. The latest prompt cancels any previous
-// one, so prompts never queue up (an extra guard against audio spam).
-export function speak(text) {
+// Speak a short prompt without interrupting one already being spoken.
+// Returns true if it was spoken or queued, false if audio is off/unavailable.
+export function speak(text, { priority = PRIORITY.tip } = {}) {
   if (!audioEnabled() || !text) return false;
-  try {
-    const u = new SpeechSynthesisUtterance(String(text));
-    u.rate = 1.05;
-    u.pitch = 1;
-    u.volume = 1;
-    u.lang = "en-US";
-    window.speechSynthesis.cancel();
-    window.speechSynthesis.speak(u);
+  text = String(text);
+  if (current) {
+    if (!pending || priority >= pending.priority) pending = { text, priority };
     return true;
-  } catch {
-    return false;
   }
+  speakNow(text);
+  return true;
 }
