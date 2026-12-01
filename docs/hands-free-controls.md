@@ -80,6 +80,11 @@ Always-listening voice mishears things, so the design keeps a mistake cheap:
     stops the mic anyway, voice stays on and shows **Tap to keep listening**;
     a "mic blocked" message (and voice switching off) only happens if the mic
     never started at all.
+    iPhone Safari also rarely marks speech as "final" and keeps one growing
+    transcript ("start … pause … skip"), so on iPhone/iPad the app acts on the
+    live transcript: it looks only at the newest words (the last three since
+    the previous command), so each command fires once and a new command later
+    in the same breath is still caught.
 
 ## Scope decision — what voice does *not* do
 

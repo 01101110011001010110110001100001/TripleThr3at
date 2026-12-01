@@ -145,64 +145,107 @@ export function parse(transcript) {
   return null;
 }
 
+// Words of each result (by index, per recognition run) already acted on:
+// { count, prefix } — prefix lets us tell a growing transcript from a brand
+// new phrase that an engine put in the same slot.
+let consumed = new Map();
+
+function tryCommand(alts, { live }) {
+  // Check each alternative the engine offers and take the first that is a
+  // command with an acceptable confidence.
+  for (const { text: raw, confidence } of alts) {
+    const { text, overlap } = stripCoachSpeech(raw);
+    const c = parse(text);
+    if (!c) continue;
+    const short = words(text).length <= 3;
+    // Live (not-yet-final) text only counts when it's just a short command.
+    if (live && !short) continue;
+    // Some engines report confidence 0 for continuous/live results; accept
+    // those, but reject a low positive confidence as a likely mishear. When
+    // the coach was talking the score reflects the mixed audio, so accept it
+    // if what's left after removing the coach's words is short.
+    const ok =
+      !confidence ||
+      confidence >= 0.5 ||
+      confidence >= (LOW_CONFIDENCE_OK[c] || 1) ||
+      (overlap && short);
+    if (ok) return c;
+  }
+  return null;
+}
+
+function handleResult(res, index) {
+  if (!res || !res[0]) return;
+  const live = !res.isFinal;
+  if (live && !interimMode) return;
+  const full = words(res[0].transcript);
+  const prev = consumed.get(index);
+  const continues =
+    prev && full.length >= prev.count && full.slice(0, prev.count).join(" ") === prev.prefix;
+  const done = continues ? prev.count : 0;
+  // Only the words added since the last command from this result. For live
+  // text, just the last few of them — a command is said on its own, and
+  // earlier chatter in the same breath shouldn't hide it.
+  const tailOf = (t) => {
+    const tail = words(t).slice(done);
+    return (live ? tail.slice(-3) : tail).join(" ");
+  };
+  const alts = [];
+  for (let a = 0; a < res.length; a++) {
+    if (res[a]) alts.push({ text: tailOf(res[a].transcript), confidence: res[a].confidence });
+  }
+  lastHeard = (res[0].transcript || "").trim();
+  const cmd = alts.length && alts[0].text ? tryCommand(alts, { live }) : null;
+  if (!cmd) {
+    emitStatus(); // heard something, but not (yet) a command
+    return;
+  }
+  consumed.set(index, { count: full.length, prefix: full.join(" ") });
+  const now = Date.now();
+  if (cmd === lastCmdName && now - lastCmdAt < DEBOUNCE_MS) {
+    emitStatus();
+    return; // debounce repeats
+  }
+  lastCmdName = cmd;
+  lastCmdAt = now;
+  lastCommand = cmd;
+  emitStatus();
+  if (onCommand) onCommand(cmd);
+}
+
+// iPhone/iPad: act on live results (see onresult below). Set when the
+// recogniser is built.
+let interimMode = false;
+
 function buildRecognition() {
   const Ctor = window.SpeechRecognition || window.webkitSpeechRecognition;
   const r = new Ctor();
   r.lang = "en-US";
   r.continuous = true;
-  r.interimResults = false;
+  interimMode = isAppleMobile();
+  r.interimResults = interimMode;
   r.maxAlternatives = 3; // a short word like "end" is often only the 2nd/3rd guess
 
   r.onstart = () => {
     listening = true;
     error = "";
     restartDelay = RESTART_MIN_MS; // a successful start resets the back-off
+    consumed = new Map(); // result indexes restart with each recognition run
     everStarted = true;
     needsTap = false;
     failedRestarts = 0;
     emitStatus();
   };
 
+  // iPhone Safari rarely marks a result final in continuous mode and keeps
+  // one growing transcript ("start … pause … skip"). So on iPhone/iPad we also
+  // read live (interim) results, and for every result we only look at the
+  // words added since we last acted on it — nothing fires twice, and a new
+  // command later in the same breath is still caught. Other browsers deliver
+  // one final result per phrase, which takes the same path.
   r.onresult = (e) => {
-    const res = e.results[e.results.length - 1];
-    if (!res || !res.isFinal) return;
-    lastHeard = (res[0].transcript || "").trim();
-    // Check each alternative the engine offers and take the first that is a
-    // command with an acceptable confidence.
-    let cmd = null;
-    let confOk = false;
-    for (let i = 0; i < res.length && !cmd; i++) {
-      const alt = res[i];
-      const { text, overlap } = stripCoachSpeech(alt.transcript || "");
-      const c = parse(text);
-      if (!c) continue;
-      // Some engines report confidence 0 for continuous results; accept those,
-      // but reject a low positive confidence as a likely mishear. When the
-      // coach was talking at the same time the score reflects the mixed audio,
-      // so accept it if what's left after removing the coach's words is short.
-      const ok =
-        !alt.confidence ||
-        alt.confidence >= 0.5 ||
-        alt.confidence >= (LOW_CONFIDENCE_OK[c] || 1) ||
-        (overlap && words(text).length <= 3);
-      if (ok) {
-        cmd = c;
-        confOk = true;
-      }
-    }
-    if (cmd && confOk) {
-      const now = Date.now();
-      if (cmd === lastCmdName && now - lastCmdAt < DEBOUNCE_MS) {
-        emitStatus();
-        return; // debounce repeats
-      }
-      lastCmdName = cmd;
-      lastCmdAt = now;
-      lastCommand = cmd;
-      emitStatus();
-      if (onCommand) onCommand(cmd);
-    } else {
-      emitStatus(); // heard something, but not a command
+    for (let i = e.resultIndex || 0; i < e.results.length; i++) {
+      handleResult(e.results[i], i);
     }
   };
 
