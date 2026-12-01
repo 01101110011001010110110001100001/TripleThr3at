@@ -97,6 +97,27 @@ let current = null; // utterance being spoken
 let pending = null; // { text, priority } waiting for the current one to finish
 let watchdog = null;
 
+// What the coach said recently, so hands-free voice control (voice.js) can tell
+// the coach's own voice apart from the athlete's commands. Recognition results
+// arrive a moment after the audio, so finished prompts are kept briefly.
+const RECENT_MS = 3000;
+let recent = []; // [{ text, endedAt }]
+
+function noteEnded(text) {
+  const now = Date.now();
+  recent = recent.filter((r) => now - r.endedAt < RECENT_MS);
+  recent.push({ text, endedAt: now });
+}
+
+// Text the coach is saying, has queued, or said in the last few seconds.
+export function recentCoachSpeech() {
+  const now = Date.now();
+  return [current && current.text, pending && pending.text]
+    .concat(recent.filter((r) => now - r.endedAt < RECENT_MS).map((r) => r.text))
+    .filter(Boolean)
+    .join(" ");
+}
+
 // Is something being spoken or waiting? Used to pace new tips (session.js).
 export function isSpeaking() {
   return !!current || !!pending;
@@ -111,6 +132,7 @@ function startUtterance(text) {
   const done = () => {
     if (current !== u) return; // already finished, cancelled, or superseded
     clearTimeout(watchdog);
+    noteEnded(text);
     current = null;
     if (pending) {
       const next = pending;
@@ -140,6 +162,7 @@ function speakNow(text) {
 // Stop anything currently being spoken and drop anything waiting (used on
 // pause, mute, and leaving / finishing the session).
 export function cancelSpeech() {
+  if (current) noteEnded(current.text);
   pending = null;
   current = null;
   clearTimeout(watchdog);
