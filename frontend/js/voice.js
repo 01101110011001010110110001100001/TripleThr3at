@@ -34,13 +34,32 @@ const QUIET_ERRORS = ["no-speech", "aborted", "audio-capture", "network"];
 
 // The exposed, supported command set. `words` are matched as whole words/phrases
 // (longer phrases listed first so "end workout" wins over "end").
+// "confirm" / "keep" only do anything while the End-workout dialog is open
+// (app.js), so their everyday words ("yes", "no") can't act at other times.
+// They're listed last so a transport command in the same phrase wins.
 const VOCAB = [
   { cmd: "start", label: "“Start”", words: ["start", "begin"] },
   { cmd: "pause", label: "“Pause”", words: ["pause", "hold"] },
   { cmd: "resume", label: "“Resume”", words: ["resume", "continue"] },
   { cmd: "skip", label: "“Skip”", words: ["skip"] },
-  { cmd: "end", label: "“End”", words: ["end workout", "stop workout", "end", "stop"] },
+  {
+    cmd: "end",
+    label: "“End”",
+    words: ["end workout", "stop workout", "finish workout", "end", "stop", "finish", "quit"],
+  },
+  { cmd: "keep", label: "“Keep going”", words: ["keep going", "keep training", "never mind", "cancel", "no"], dialogOnly: true },
+  { cmd: "confirm", label: "“Yes”", words: ["yes end", "yes", "confirm"], dialogOnly: true },
 ];
+
+// "End" is one short syllable and recognisers often return it as one of these.
+// They only count when they are the ENTIRE utterance, and "end" only ever
+// opens the confirmation dialog — so a stray "and" can't end anything.
+const END_SOUNDALIKES = ["and", "in", "an", "ant", "ends", "ended", "hand"];
+
+// Commands whose effect is guarded (a dialog opens, or the dialog must already
+// be open) accept a lower confidence score, because short words like "end"
+// and "yes" routinely score low even when said clearly.
+const LOW_CONFIDENCE_OK = { end: 0.25, confirm: 0.25, keep: 0.25 };
 
 let rec = null;
 let enabled = false;
@@ -76,7 +95,7 @@ export function getVoiceStatus() {
     lastHeard,
     lastCommand,
     error,
-    commands: VOCAB.map(({ cmd, label }) => ({ cmd, label })),
+    commands: VOCAB.filter((v) => !v.dialogOnly).map(({ cmd, label }) => ({ cmd, label })),
   };
 }
 
@@ -106,6 +125,8 @@ export function stripCoachSpeech(transcript, coachText = recentCoachSpeech()) {
 
 // Map a raw transcript to a supported command, or null. Whole-word match only.
 export function parse(transcript) {
+  const only = words(transcript);
+  if (only.length === 1 && END_SOUNDALIKES.includes(only[0])) return "end";
   const t = ` ${transcript.toLowerCase().replace(/[^a-z\s]/g, " ")} `.replace(/\s+/g, " ");
   for (const { cmd, words } of VOCAB) {
     for (const w of words) {
@@ -121,7 +142,7 @@ function buildRecognition() {
   r.lang = "en-US";
   r.continuous = true;
   r.interimResults = false;
-  r.maxAlternatives = 1;
+  r.maxAlternatives = 3; // a short word like "end" is often only the 2nd/3rd guess
 
   r.onstart = () => {
     listening = true;
@@ -133,19 +154,30 @@ function buildRecognition() {
   r.onresult = (e) => {
     const res = e.results[e.results.length - 1];
     if (!res || !res.isFinal) return;
-    const alt = res[0];
-    lastHeard = (alt.transcript || "").trim();
-    const { text, overlap } = stripCoachSpeech(lastHeard);
-    const cmd = parse(text);
-    // Some engines report confidence 0 for continuous results; accept those,
-    // but reject a low positive confidence as a likely mishear. When the coach
-    // was talking at the same time the score reflects the mixed audio, not the
-    // athlete — so accept it if what's left after removing the coach's words
-    // is just a short command.
-    const confOk =
-      !alt.confidence ||
-      alt.confidence >= 0.5 ||
-      (overlap && words(text).length <= 3);
+    lastHeard = (res[0].transcript || "").trim();
+    // Check each alternative the engine offers and take the first that is a
+    // command with an acceptable confidence.
+    let cmd = null;
+    let confOk = false;
+    for (let i = 0; i < res.length && !cmd; i++) {
+      const alt = res[i];
+      const { text, overlap } = stripCoachSpeech(alt.transcript || "");
+      const c = parse(text);
+      if (!c) continue;
+      // Some engines report confidence 0 for continuous results; accept those,
+      // but reject a low positive confidence as a likely mishear. When the
+      // coach was talking at the same time the score reflects the mixed audio,
+      // so accept it if what's left after removing the coach's words is short.
+      const ok =
+        !alt.confidence ||
+        alt.confidence >= 0.5 ||
+        alt.confidence >= (LOW_CONFIDENCE_OK[c] || 1) ||
+        (overlap && words(text).length <= 3);
+      if (ok) {
+        cmd = c;
+        confOk = true;
+      }
+    }
     if (cmd && confOk) {
       const now = Date.now();
       if (cmd === lastCmdName && now - lastCmdAt < DEBOUNCE_MS) {

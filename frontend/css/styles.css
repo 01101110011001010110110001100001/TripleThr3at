@@ -2053,3 +2053,6 @@ h3 { color: var(--navy); }
   .drill-settings { grid-template-columns: 1fr 1fr; }
   .drill-settings > :first-child { grid-column: 1 / -1; }
 }
+
+/* Voice hint inside the End-workout dialog */
+.confirm-voice { margin: 0 0 4px; font-size: 0.9rem; color: var(--blue-strong); }

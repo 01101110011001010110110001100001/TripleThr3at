@@ -32,7 +32,9 @@ the touch buttons, so it inherits their phase guards. Exposed commands:
 | **"Pause" / "hold"** | Pause the timer | Active / countdown / rest |
 | **"Resume" / "continue"** | Resume from pause | Only while paused |
 | **"Skip"** | Skip the rest period | Rest screen only |
-| **"End" / "stop"** | Open the End-Workout confirmation | Never ends directly |
+| **"End" / "stop" / "finish" / "quit"** | Open the End-Workout confirmation | Never ends directly |
+| **"Yes"** (or "End" again) | End the workout | Only while that dialog is open, ≥1.5 s after it opened |
+| **"Keep going" / "No" / "Resume"** | Close the dialog and carry on | Only while that dialog is open |
 
 Only these are exposed; the UI lists exactly this set so athletes aren't guessing.
 
@@ -47,7 +49,12 @@ Always-listening voice mishears things, so the design keeps a mistake cheap:
    "restart", "upstart", or "I feel great" never fire a command — anything
    outside the five verbs is ignored.
 3. **Destructive command is guarded.** "End" opens the confirmation dialog
-   rather than ending, so a mishear can't end a session.
+   rather than ending, so a mishear can't end a session. The dialog can be
+   answered by voice ("Yes" / "Keep going") so hands can stay on the stick,
+   but ending always takes two separate utterances at least 1.5 s apart.
+   Because "end" is one short syllable, it is also accepted when it's only the
+   recogniser's 2nd/3rd guess, at a lower confidence (≥ 0.25), or heard as a
+   lone "and" / "in" — safe because all it can do is open the dialog.
 4. **Debounced.** A repeated identical command inside 1.2s is dropped.
 5. **Phase-guarded.** Commands run through the same functions as touch, so an
    out-of-context command (e.g. "skip" while not resting) is a harmless no-op.

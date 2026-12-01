@@ -197,8 +197,25 @@ function updateVoiceDisplay() {
 // through the same session functions as touch, so their phase guards apply and
 // an out-of-context command is simply a no-op. "end" opens the confirmation
 // dialog rather than ending, so a mishear can never end the session.
+//
+// While that dialog is open it can be answered by voice too (hands stay on
+// the stick): "Yes" — or "End" again — ends the workout; "Keep going" / "No" /
+// "Resume" closes it. Ending still takes two separate utterances, and the
+// second must come at least CONFIRM_GAP_MS after the dialog opened so one
+// stretched-out or duplicated "end" can't do both steps.
+const CONFIRM_GAP_MS = 1500;
+let confirmOpenedAt = 0;
+
 function handleVoiceCommand(cmd) {
   const st = getSessionState();
+  if (st.confirmOpen) {
+    if (cmd === "confirm" || cmd === "end") {
+      if (Date.now() - confirmOpenedAt >= CONFIRM_GAP_MS) confirmEnd();
+    } else if (cmd === "keep" || cmd === "resume") {
+      keepGoing();
+    }
+    return; // nothing else acts while the dialog is open
+  }
   switch (cmd) {
     case "start":
       if (st.phase === "ready") startCountdown();
@@ -214,10 +231,13 @@ function handleVoiceCommand(cmd) {
       if (st.phase === "rest" && !st.paused) skipRest();
       break;
     case "end":
-      if (st.activeRun && !st.confirmOpen) openEndConfirm();
+      if (st.activeRun) {
+        confirmOpenedAt = Date.now();
+        openEndConfirm();
+      }
       break;
     default:
-      break;
+      break; // "confirm" / "keep" do nothing outside the dialog
   }
 }
 
