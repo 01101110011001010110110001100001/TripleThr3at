@@ -51,7 +51,11 @@ export function renderVoiceInner() {
     }
     ${
       on && v.appleMobile
-        ? `<p class="voice-note"><span class="coach-glyph" aria-hidden="true">ⓘ</span> On iPhone, tips show on screen instead of being spoken while voice control is on — iPhone can’t listen and talk at the same time.</p>`
+        ? `<p class="voice-note"><span class="coach-glyph" aria-hidden="true">ⓘ</span> ${
+            v.tipsOnScreenOnly
+              ? "This iPhone won’t restart the mic after the coach speaks, so tips now show on screen instead of being spoken while voice is on."
+              : "On iPhone the mic pauses for a moment while the coach speaks, then listens again."
+          }</p>`
         : ""
     }
     ${

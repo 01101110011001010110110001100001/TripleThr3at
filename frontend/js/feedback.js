@@ -97,8 +97,17 @@ export const PRIORITY = { tip: 1, key: 2 };
 // a tap. Our prompts are spoken from timers, so the first tap in the training
 // flow "unlocks" speech with a silent utterance (see unlockSpeech / app.js).
 let unlocked = false;
-// On iPhone/iPad, speaking stops the microphone, so while hands-free voice
-// control is on there, voice.js suppresses spoken tips (visual cues remain).
+// Hands-free voice (voice.js) can hook into speech: on iPhone/iPad it pauses
+// the microphone before the coach speaks and restarts it afterwards, because
+// iOS can't listen and talk at the same time. beforeSpeak() returns true when
+// it paused the mic, so speech waits a moment for iOS to switch audio over.
+let hooks = {};
+export function setSpeechHooks(h) {
+  hooks = h || {};
+}
+
+// If that restart isn't allowed on a phone, voice.js falls back to showing
+// tips without speaking them (visual cues remain).
 let suppressed = false;
 export function setSpeechSuppressed(on) {
   suppressed = !!on;
@@ -157,6 +166,8 @@ function startUtterance(text) {
       const next = pending;
       pending = null;
       speakNow(next.text);
+    } else if (hooks.afterSpeak) {
+      hooks.afterSpeak(); // nothing more to say: let voice.js resume the mic
     }
   };
   u.onend = done;
@@ -175,7 +186,8 @@ function startUtterance(text) {
     if (synth.paused) synth.resume();
     synth.speak(u);
   };
-  if (Date.now() - lastCancelAt < AFTER_CANCEL_MS) setTimeout(go, AFTER_CANCEL_MS);
+  const micPaused = !!(hooks.beforeSpeak && hooks.beforeSpeak());
+  if (micPaused || Date.now() - lastCancelAt < AFTER_CANCEL_MS) setTimeout(go, AFTER_CANCEL_MS);
   else go();
 }
 
@@ -224,10 +236,12 @@ function speakNow(text) {
 // Stop anything currently being spoken and drop anything waiting (used on
 // pause, mute, and leaving / finishing the session).
 export function cancelSpeech() {
+  const wasSpeaking = !!current;
   if (current) noteEnded(current.text);
   pending = null;
   current = null;
   clearTimeout(watchdog);
+  if (wasSpeaking && hooks.afterSpeak) hooks.afterSpeak(); // e.g. paused mid-tip
   if (!speechSupported()) return;
   lastCancelAt = Date.now();
   try {

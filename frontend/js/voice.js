@@ -24,7 +24,12 @@
 //
 // See docs/hands-free-controls.md for the full scope decision.
 
-import { recentCoachSpeech, isAppleMobile, setSpeechSuppressed } from "./feedback.js";
+import {
+  recentCoachSpeech,
+  isAppleMobile,
+  setSpeechSuppressed,
+  setSpeechHooks,
+} from "./feedback.js";
 
 const DEBOUNCE_MS = 1200;
 const RESTART_MIN_MS = 250; // first restart delay after recognition ends
@@ -81,6 +86,58 @@ let needsTap = false;
 let failedRestarts = 0;
 const MAX_FAILED_RESTARTS = 3;
 
+// Voice stays on across workouts for the rest of this visit once the athlete
+// turns it on (never persisted, so a reload starts with voice off).
+let wanted = false;
+
+// iPhone/iPad half-duplex: the mic is paused while the coach speaks and
+// restarted afterwards. If iOS refuses that restart, we fall back (for the
+// rest of the visit) to showing tips without speaking them.
+let pausedForSpeech = false;
+let resumingAfterSpeech = false;
+let duplexFailed = false;
+
+function halfDuplex() {
+  return enabled && isAppleMobile() && !duplexFailed;
+}
+
+function duplexFallback() {
+  duplexFailed = true;
+  resumingAfterSpeech = false;
+  pausedForSpeech = false;
+  setSpeechSuppressed(true);
+  needsTap = true; // one tap restarts the mic; tips stay on screen after that
+  listening = false;
+  emitStatus();
+}
+
+setSpeechHooks({
+  beforeSpeak() {
+    if (!halfDuplex() || !rec || needsTap || pausedForSpeech) return pausedForSpeech;
+    pausedForSpeech = true;
+    clearTimeout(restartTimer);
+    listening = false;
+    try {
+      rec.stop();
+    } catch {
+      /* not running */
+    }
+    emitStatus();
+    return true;
+  },
+  afterSpeak() {
+    if (!pausedForSpeech) return;
+    pausedForSpeech = false;
+    if (!enabled || !rec) return;
+    resumingAfterSpeech = true;
+    try {
+      rec.start();
+    } catch {
+      duplexFallback();
+    }
+  },
+});
+
 export function voiceSupported() {
   return (
     typeof window !== "undefined" &&
@@ -101,6 +158,7 @@ export function getVoiceStatus() {
     listening,
     needsTap,
     appleMobile: isAppleMobile(),
+    tipsOnScreenOnly: duplexFailed,
     lastHeard,
     lastCommand,
     error,
@@ -234,6 +292,7 @@ function buildRecognition() {
     everStarted = true;
     needsTap = false;
     failedRestarts = 0;
+    resumingAfterSpeech = false;
     emitStatus();
   };
 
@@ -251,7 +310,10 @@ function buildRecognition() {
 
   r.onerror = (e) => {
     const code = e.error || "error";
-    if ((code === "not-allowed" || code === "service-not-allowed") && everStarted) {
+    if ((code === "not-allowed" || code === "service-not-allowed") && resumingAfterSpeech) {
+      // iOS won't restart the mic after the coach spoke: show tips instead.
+      duplexFallback();
+    } else if ((code === "not-allowed" || code === "service-not-allowed") && everStarted) {
       // Worked before, refused now: iPhone won't restart the mic without a tap.
       needsTap = true;
       listening = false;
@@ -272,7 +334,8 @@ function buildRecognition() {
     // Continuous recognition stops itself on silence, and some browsers stop it
     // while the page is speaking. Restart while enabled — after a short delay,
     // since restarting instantly can throw and leave voice "on" but deaf.
-    if (enabled && !needsTap) scheduleRestart();
+    // While paused for the coach to speak, afterSpeak() restarts the mic.
+    if (enabled && !needsTap && !pausedForSpeech) scheduleRestart();
     emitStatus();
   };
 
@@ -304,14 +367,16 @@ export function enableVoice() {
   if (!voiceSupported()) return false;
   if (!rec) rec = buildRecognition();
   enabled = true;
+  wanted = true;
   error = "";
   lastHeard = "";
   lastCommand = "";
   everStarted = false;
   needsTap = false;
   failedRestarts = 0;
-  // iPhone can't listen while the page is talking: keep tips on screen only.
-  if (isAppleMobile()) setSpeechSuppressed(true);
+  pausedForSpeech = false;
+  // Only if this iPhone already refused to restart the mic after speech.
+  if (isAppleMobile() && duplexFailed) setSpeechSuppressed(true);
   try {
     rec.start();
   } catch {
@@ -339,6 +404,8 @@ export function disableVoice() {
   enabled = false;
   listening = false;
   needsTap = false;
+  pausedForSpeech = false;
+  resumingAfterSpeech = false;
   setSpeechSuppressed(false);
   clearTimeout(restartTimer);
   restartDelay = RESTART_MIN_MS;
@@ -354,10 +421,22 @@ export function disableVoice() {
 
 export function toggleVoice() {
   if (enabled) {
+    wanted = false; // the athlete turned it off — don't bring it back
     disableVoice();
     return false;
   }
   return enableVoice();
+}
+
+// Leaving a workout (summary / another page) stops the mic but remembers that
+// the athlete wants voice, so the next workout starts with it on.
+export function suspendVoice() {
+  if (enabled) disableVoice();
+}
+
+// Call from the "Choose Training Mode" tap (iPhone needs a tap to start the mic).
+export function resumeVoiceIfWanted() {
+  if (wanted && !enabled) enableVoice();
 }
 
 export function isVoiceEnabled() {
