@@ -22,7 +22,14 @@ import {
   setPref,
   resetPrefs,
 } from "./prefs.js";
-import { toggleAudio, unlockSpeech, testSpeech } from "./feedback.js";
+import {
+  toggleAudio,
+  unlockSpeech,
+  isSpeechUnlocked,
+  testSpeech,
+  debugEnabled,
+  onDebugLog,
+} from "./feedback.js";
 import {
   subscribe,
   addToCustom,
@@ -321,10 +328,11 @@ viewEl.addEventListener("click", (e) => {
   const trigger = e.target.closest("[data-action]");
   if (!trigger) return;
 
-  // iPhone Safari only speaks after speech was started from a tap; any tap on
-  // a control (Choose Training Mode, Start, …) unlocks it for the timer-driven
-  // prompts that follow. No-op after the first time.
-  unlockSpeech();
+  // iPhone Safari only speaks after speech was started from a tap; taps on
+  // controls (Choose Training Mode, Start, …) keep it unlocked for the
+  // timer-driven prompts that follow. While voice is listening we only do this
+  // once, since on iPhone any speech also pauses the microphone.
+  if (!isVoiceEnabled() || !isSpeechUnlocked()) unlockSpeech();
 
   const action = trigger.dataset.action;
   const name = trigger.dataset.name;
@@ -608,6 +616,17 @@ backdrop.addEventListener("click", () => closeDrawer());
 side.querySelectorAll("a[href]").forEach((link) => {
   link.addEventListener("click", () => closeDrawer({ restoreFocus: false }));
 });
+
+// --- Speech debug overlay (?debug) ----------------------------------------
+
+if (debugEnabled()) {
+  const box = document.createElement("pre");
+  box.className = "speech-debug";
+  box.setAttribute("aria-hidden", "true");
+  box.textContent = "speech debug on — start a workout (open with ?debug=off to hide)";
+  document.body.appendChild(box);
+  onDebugLog((lines) => (box.textContent = lines.join("\n")));
+}
 
 // --- Boot ----------------------------------------------------------------
 

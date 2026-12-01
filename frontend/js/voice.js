@@ -29,6 +29,7 @@ import {
   isAppleMobile,
   setSpeechSuppressed,
   setSpeechHooks,
+  dlog,
 } from "./feedback.js";
 
 const DEBOUNCE_MS = 1200;
@@ -102,6 +103,7 @@ function halfDuplex() {
 }
 
 function duplexFallback() {
+  dlog("mic: iPhone refused restart → tips on screen only");
   duplexFailed = true;
   resumingAfterSpeech = false;
   pausedForSpeech = false;
@@ -115,6 +117,7 @@ setSpeechHooks({
   beforeSpeak() {
     if (!halfDuplex() || !rec || needsTap || pausedForSpeech) return pausedForSpeech;
     pausedForSpeech = true;
+    dlog("mic: pause for coach");
     clearTimeout(restartTimer);
     listening = false;
     try {
@@ -130,9 +133,11 @@ setSpeechHooks({
     pausedForSpeech = false;
     if (!enabled || !rec) return;
     resumingAfterSpeech = true;
+    dlog("mic: restart after coach");
     try {
       rec.start();
     } catch {
+      dlog("mic: restart threw → fallback");
       duplexFallback();
     }
   },
@@ -285,6 +290,7 @@ function buildRecognition() {
   r.maxAlternatives = 3; // a short word like "end" is often only the 2nd/3rd guess
 
   r.onstart = () => {
+    dlog("mic: listening");
     listening = true;
     error = "";
     restartDelay = RESTART_MIN_MS; // a successful start resets the back-off
@@ -310,6 +316,7 @@ function buildRecognition() {
 
   r.onerror = (e) => {
     const code = e.error || "error";
+    dlog(`mic error: ${code}`);
     if ((code === "not-allowed" || code === "service-not-allowed") && resumingAfterSpeech) {
       // iOS won't restart the mic after the coach spoke: show tips instead.
       duplexFallback();
@@ -330,6 +337,7 @@ function buildRecognition() {
   };
 
   r.onend = () => {
+    dlog("mic: stopped");
     listening = false;
     // Continuous recognition stops itself on silence, and some browsers stop it
     // while the page is speaking. Restart while enabled — after a short delay,
