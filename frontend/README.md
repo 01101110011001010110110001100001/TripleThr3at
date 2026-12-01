@@ -194,7 +194,8 @@ account yet.
 
 Design tokens in `:root` (`css/styles.css`) are taken from the final Figma
 prototype: light paper background `#f5f7f8`, white cards, navy ink `#13233a`,
-primary blue `#1676b9`, orange accent `#ff9e1b`, 16px radius, **Work Sans**
+primary blue `#1676b9`, orange accent `#ff9e1b`, 16px radius, **Work Sans** body,
+**Roboto Slab** headings and **DM Mono** eyebrows/tags/labels
 (loaded from Google Fonts). Adjust the whole theme from that one `:root` block.
 
 ## Scope

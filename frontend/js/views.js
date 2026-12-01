@@ -93,15 +93,16 @@ function tag(label, tone = "blue") {
 // --- Home ----------------------------------------------------------------
 
 function home() {
-  const paths = [
+  const presetTotals = computeTotals(PRESET_DRILLS);
+  const benefits = [
     ["01", "Browse first", "Review drills and workouts before signing up."],
     ["02", "Guided training", "Run a guided workout with large touch controls and optional hands-free voice."],
     ["03", "See your progress", "After each session, progress saves on this device and recommendations come from your own history."],
   ]
     .map(
       ([n, t, d]) => `
-      <li class="path-card">
-        <span class="num">${n}</span>
+      <li>
+        <span class="num" aria-hidden="true">${n}</span>
         <h3>${t}</h3>
         <p>${d}</p>
       </li>`
@@ -110,29 +111,53 @@ function home() {
 
   return `
     <section class="view view--home" aria-labelledby="home-title">
-      <p class="eyebrow">Hockey training, made clear</p>
-      <h1 id="home-title">Smarter hockey training</h1>
-      <p class="lead">
-        Guided hockey workouts that help you practice puck control, hand speed,
-        and keeping your eyes up.
-      </p>
+      <div class="welcome-grid">
+        <div class="welcome-copy">
+          ${tag("Hockey training, made clear", "orange")}
+          <h1 id="home-title">Smarter hockey training</h1>
+          <p class="lead">
+            Guided hockey workouts that help you practice puck control, hand speed,
+            and keeping your eyes up.
+          </p>
 
-      <div class="cta-row">
-        <a class="btn btn--primary" href="#/training">Explore Training</a>
-        <a class="btn btn--secondary" href="#/setup">Set Up Now</a>
-        <a class="btn btn--quiet" href="#/profile">Profile &amp; Settings</a>
+          <div class="cta-row">
+            <a class="btn btn--primary" href="#/training">Explore Training <span aria-hidden="true">→</span></a>
+            <a class="btn btn--secondary" href="#/setup">Set Up Now <span aria-hidden="true">→</span></a>
+            <a class="btn btn--quiet" href="#/profile#settings">Settings <span aria-hidden="true">→</span></a>
+          </div>
+
+          <p class="account-note">
+            <b>No account needed to explore.</b>
+            <span>Your workouts, preferences, and progress already save on this device. Accounts for cross-device sync arrive in a later update.</span>
+          </p>
+        </div>
+
+        <div class="welcome-visual">
+          <div class="hero-rink" aria-hidden="true">
+            <i class="hero-rink__line hero-rink__line--blue"></i>
+            <i class="hero-rink__line hero-rink__line--red"></i>
+            <i class="hero-rink__dot hero-rink__dot--one"></i>
+            <i class="hero-rink__dot hero-rink__dot--two"></i>
+            <span class="hero-rink__puck"></span>
+            <svg viewBox="0 0 300 170" preserveAspectRatio="none" focusable="false">
+              <path d="M28 123 C83 27, 152 151, 263 46" fill="none" stroke="#ff9e1b" stroke-width="4" stroke-dasharray="7 7" />
+              <path d="M254 41 l11 7 -9 8" fill="none" stroke="#ff9e1b" stroke-width="4" />
+            </svg>
+          </div>
+          <button type="button" class="welcome-stat" data-action="review-preset">
+            <small>Preset workout</small>
+            <b>${PRESET_NAME}</b>
+            <span>${formatDuration(presetTotals.total)} total · ${PRESET_DRILLS.length} drills</span>
+            <em>Review preset <span aria-hidden="true">→</span></em>
+          </button>
+        </div>
       </div>
 
-      <p class="account-note">
-        <b>No account needed to explore.</b>
-        <span>Your workouts, preferences, and progress already save on this device. Accounts for cross-device sync arrive in a later update.</span>
-      </p>
-
-      <ul class="path-grid" aria-label="Ways to get started">${paths}</ul>
+      <ul class="benefit-row" aria-label="Ways to get started">${benefits}</ul>
 
       <p class="note">
         <b>Timers, navigation, guided sessions, optional voice, and saved progress all work in this demo.</b>
-        <span>Camera-based repetition and technique tracking is the next phase — it is clearly labeled wherever it would appear.</span>
+        <span>Camera-based repetition and technique tracking is not available in this version yet — it is clearly labeled wherever it would appear.</span>
       </p>
     </section>`;
 }
@@ -534,7 +559,7 @@ function weekTrend(cur, prev) {
 function progressEmpty() {
   return `
     <section class="view view--progress" aria-labelledby="progress-title">
-      <p class="eyebrow">Progress</p>
+      <p class="eyebrow">Progress <span aria-hidden="true">•</span> Saved on this device</p>
       <h1 id="progress-title">Your <em>progress.</em></h1>
       <p class="lead">Your saved workouts and recommendations appear here.</p>
 
@@ -580,7 +605,7 @@ function progress() {
 
   return `
     <section class="view view--progress" aria-labelledby="progress-title">
-      <p class="eyebrow">Progress</p>
+      <p class="eyebrow">Progress <span aria-hidden="true">•</span> Saved on this device</p>
       <h1 id="progress-title">Your <em>progress.</em></h1>
       <p class="lead">Built from your saved guided sessions.${prog.streak > 1 ? ` <b>${prog.streak}-day streak.</b>` : ""}</p>
       <p>${pill("info", "Saved on this device")} Guest progress lives in this browser until accounts ship.</p>
@@ -657,7 +682,7 @@ function profile() {
 
   return `
     <section class="view view--profile" aria-labelledby="profile-title">
-      <p class="eyebrow">Profile</p>
+      <p class="eyebrow">Profile <span aria-hidden="true">•</span> Guest &amp; settings</p>
       <h1 id="profile-title">Your <em>profile.</em></h1>
       <p class="lead">Set training preferences and accessibility options. Everything here works without an account.</p>
 

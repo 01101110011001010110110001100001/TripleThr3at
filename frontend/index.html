@@ -11,7 +11,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;600;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Roboto+Slab:wght@500;600;700&family=Work+Sans:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="css/styles.css" />
@@ -24,11 +24,12 @@
       <aside class="side" id="side" aria-label="Primary navigation">
         <a class="brand" href="#/home">
           <span class="brand__mark" aria-hidden="true">⌁</span>
-          <span>StickSmart</span>
+          <span class="brand__word">Stick<em>Smart</em></span>
         </a>
 
         <button class="drawer-close" type="button" id="drawer-close" aria-label="Close menu">×</button>
 
+        <p class="side__section" aria-hidden="true">Player</p>
         <nav aria-label="Primary">
           <a class="nav" href="#/home" data-route="home">
             <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 3 3 10v11h6v-6h6v6h6V10z"/></svg>
@@ -50,7 +51,10 @@
 
         <p class="side__label">Settings live inside Profile</p>
         <div class="side__spacer"></div>
-        <p class="side__foot">Browsing as Guest · no account needed</p>
+        <div class="side__foot">
+          <span class="side__avatar" aria-hidden="true">G</span>
+          <span>Browsing as Guest<small>Saved on this device</small></span>
+        </div>
       </aside>
 
       <div class="main-wrap">
@@ -69,7 +73,7 @@
           </button>
           <a class="brand" href="#/home">
             <span class="brand__mark" aria-hidden="true">⌁</span>
-            <span>StickSmart</span>
+            <span class="brand__word">Stick<em>Smart</em></span>
           </a>
         </div>
 
