@@ -97,6 +97,17 @@ export const PRIORITY = { tip: 1, key: 2 };
 // a tap. Our prompts are spoken from timers, so the first tap in the training
 // flow "unlocks" speech with a silent utterance (see unlockSpeech / app.js).
 let unlocked = false;
+// On iPhone/iPad, speaking stops the microphone, so while hands-free voice
+// control is on there, voice.js suppresses spoken tips (visual cues remain).
+let suppressed = false;
+export function setSpeechSuppressed(on) {
+  suppressed = !!on;
+  if (suppressed) cancelSpeech();
+}
+export function speechSuppressed() {
+  return suppressed;
+}
+
 // iOS Safari can drop an utterance spoken immediately after cancel().
 let lastCancelAt = 0;
 const AFTER_CANCEL_MS = 250;
@@ -189,6 +200,7 @@ export function testSpeech() {
   if (!audioEnabled()) return false;
   return speak("Audio prompts are on. You'll hear tips like this during each drill.", {
     priority: PRIORITY.key,
+    force: true, // an explicit test always plays
   });
 }
 
@@ -227,8 +239,9 @@ export function cancelSpeech() {
 
 // Speak a short prompt without interrupting one already being spoken.
 // Returns true if it was spoken or queued, false if audio is off/unavailable.
-export function speak(text, { priority = PRIORITY.tip } = {}) {
+export function speak(text, { priority = PRIORITY.tip, force = false } = {}) {
   if (!audioEnabled() || !text) return false;
+  if (suppressed && !force) return false;
   text = String(text);
   if (current) {
     if (!pending || priority >= pending.priority) pending = { text, priority };

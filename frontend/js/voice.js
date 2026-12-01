@@ -24,7 +24,7 @@
 //
 // See docs/hands-free-controls.md for the full scope decision.
 
-import { recentCoachSpeech } from "./feedback.js";
+import { recentCoachSpeech, isAppleMobile, setSpeechSuppressed } from "./feedback.js";
 
 const DEBOUNCE_MS = 1200;
 const RESTART_MIN_MS = 250; // first restart delay after recognition ends
@@ -73,6 +73,13 @@ let lastCmdName = "";
 let lastCmdAt = 0;
 let restartTimer = null;
 let restartDelay = RESTART_MIN_MS;
+// Did the mic start at least once since voice was turned on? If so, a later
+// "not-allowed" is iPhone refusing a restart that wasn't from a tap — not the
+// athlete blocking the mic — so voice stays on and asks for one tap instead.
+let everStarted = false;
+let needsTap = false;
+let failedRestarts = 0;
+const MAX_FAILED_RESTARTS = 3;
 
 export function voiceSupported() {
   return (
@@ -92,6 +99,8 @@ export function getVoiceStatus() {
     supported: voiceSupported(),
     enabled,
     listening,
+    needsTap,
+    appleMobile: isAppleMobile(),
     lastHeard,
     lastCommand,
     error,
@@ -148,6 +157,9 @@ function buildRecognition() {
     listening = true;
     error = "";
     restartDelay = RESTART_MIN_MS; // a successful start resets the back-off
+    everStarted = true;
+    needsTap = false;
+    failedRestarts = 0;
     emitStatus();
   };
 
@@ -196,7 +208,12 @@ function buildRecognition() {
 
   r.onerror = (e) => {
     const code = e.error || "error";
-    if (code === "not-allowed" || code === "service-not-allowed") {
+    if ((code === "not-allowed" || code === "service-not-allowed") && everStarted) {
+      // Worked before, refused now: iPhone won't restart the mic without a tap.
+      needsTap = true;
+      listening = false;
+      clearTimeout(restartTimer);
+    } else if (code === "not-allowed" || code === "service-not-allowed") {
       error = code;
       enabled = false;
       listening = false;
@@ -212,7 +229,7 @@ function buildRecognition() {
     // Continuous recognition stops itself on silence, and some browsers stop it
     // while the page is speaking. Restart while enabled — after a short delay,
     // since restarting instantly can throw and leave voice "on" but deaf.
-    if (enabled) scheduleRestart();
+    if (enabled && !needsTap) scheduleRestart();
     emitStatus();
   };
 
@@ -226,7 +243,14 @@ function scheduleRestart() {
     try {
       rec.start();
     } catch {
-      // Not ready yet (still stopping) — try again, backing off.
+      // Not ready yet (still stopping) — try again, backing off. After a few
+      // failures stop retrying and ask for a tap (iPhone needs one).
+      failedRestarts += 1;
+      if (failedRestarts >= MAX_FAILED_RESTARTS) {
+        needsTap = true;
+        emitStatus();
+        return;
+      }
       restartDelay = Math.min(restartDelay * 2, RESTART_MAX_MS);
       scheduleRestart();
     }
@@ -240,6 +264,11 @@ export function enableVoice() {
   error = "";
   lastHeard = "";
   lastCommand = "";
+  everStarted = false;
+  needsTap = false;
+  failedRestarts = 0;
+  // iPhone can't listen while the page is talking: keep tips on screen only.
+  if (isAppleMobile()) setSpeechSuppressed(true);
   try {
     rec.start();
   } catch {
@@ -249,9 +278,25 @@ export function enableVoice() {
   return true;
 }
 
+// "Tap to keep listening" — must be called from a tap (iPhone requirement).
+export function resumeListening() {
+  if (!enabled || !rec) return;
+  needsTap = false;
+  failedRestarts = 0;
+  restartDelay = RESTART_MIN_MS;
+  try {
+    rec.start();
+  } catch {
+    /* already running */
+  }
+  emitStatus();
+}
+
 export function disableVoice() {
   enabled = false;
   listening = false;
+  needsTap = false;
+  setSpeechSuppressed(false);
   clearTimeout(restartTimer);
   restartDelay = RESTART_MIN_MS;
   if (rec) {

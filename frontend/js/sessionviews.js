@@ -27,7 +27,7 @@ export function renderVoiceInner() {
     return `<p class="voice-note"><span class="coach-glyph" aria-hidden="true">${CUE.unavailable.glyph}</span> Voice control isn’t available in this browser — the touch controls below always work.</p>`;
   }
   const on = v.enabled;
-  const statusWord = on ? (v.listening ? "Listening…" : "On") : "Off";
+  const statusWord = on ? (v.needsTap ? "Paused" : v.listening ? "Listening…" : "On") : "Off";
   const heard = v.lastCommand
     ? `<span class="voice-ran">✓ Ran: <b>${v.lastCommand}</b></span>`
     : v.lastHeard
@@ -42,7 +42,18 @@ export function renderVoiceInner() {
       </button>
     </div>
     <p class="voice-cmds">Say: ${v.commands.map((c) => `<b>${c.label}</b>`).join(" · ")}</p>
-    ${on ? `<p class="voice-heard">${heard}</p>` : ""}
+    ${on && !v.needsTap ? `<p class="voice-heard">${heard}</p>` : ""}
+    ${
+      on && v.needsTap
+        ? `<button type="button" class="btn btn--primary voice-resume" data-action="resume-voice">🎙 Tap to keep listening</button>
+           <p class="voice-note">Your phone stopped the microphone. One tap turns it back on.</p>`
+        : ""
+    }
+    ${
+      on && v.appleMobile
+        ? `<p class="voice-note"><span class="coach-glyph" aria-hidden="true">ⓘ</span> On iPhone, tips show on screen instead of being spoken while voice control is on — iPhone can’t listen and talk at the same time.</p>`
+        : ""
+    }
     ${
       v.error === "not-allowed" || v.error === "service-not-allowed"
         ? `<p class="voice-err"><span class="coach-glyph" aria-hidden="true">${CUE.unavailable.glyph}</span> Microphone access was blocked — touch controls still work.</p>`
