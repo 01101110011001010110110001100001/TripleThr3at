@@ -7,10 +7,15 @@ lists what to **do**, what to **say**, and the screen it lands on. Screenshots
 here are from the current build; recapture them if the UI changes before the
 demo.
 
-> **Setup before demoing:** run `python3 -m http.server 8000 --directory frontend`
-> and open <http://localhost:8000>. For a lively Progress screen, complete one or
+> **Setup before demoing:** run `python3 -m http.server 8080 --directory frontend`
+> and open <http://localhost:8080>. For a lively Progress screen, complete one or
 > two guided sessions first (demo speed is on by default, so this is quick). Keep
 > **demo speed on** during the walkthrough.
+>
+> **Database demo (optional):** run `./scripts/start-local.sh` instead (see the
+> [README](../README.md#running-with-the-database-backend--mysql)); the Training and
+> Progress pages then show **Database connected**. **Fallback:** if the laptop setup
+> misbehaves, switch to the live site — every flow works there without the database.
 
 ---
 

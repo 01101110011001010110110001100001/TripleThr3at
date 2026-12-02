@@ -2,6 +2,7 @@ from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 import hashlib
 import secrets
+from typing import Optional
 from fastapi import FastAPI, HTTPException, Depends, Header, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
@@ -39,7 +40,7 @@ def db():
 
 class WorkoutStep(BaseModel):
     drill_id: int = Field(gt=0)
-    target_reps: int | None = Field(default=None, ge=0)
+    target_reps: Optional[int] = Field(default=None, ge=0)
     target_seconds: int = Field(gt=0, le=86400)
 
 class WorkoutCreate(BaseModel):

@@ -3,8 +3,10 @@
 Plain **HTML5 + CSS + vanilla JS** (no framework, no build step). The app shell
 and persistent navigation are the TRI-6 deliverable; the drill library, workout
 builder, drill details, and workout review are **TRI-11**; the guided
-pause-aware workout/rest session runtime is **TRI-12**. It currently calls no
-backend; it will call Ethan's Python/MySQL API over `fetch` in a later ticket.
+pause-aware workout/rest session runtime is **TRI-12**. When served from
+`localhost`/`127.0.0.1` it also talks to Ethan's Python/MySQL API (`js/api.js`,
+`js/databaseviews.js`); on any other host (GitHub Pages) the API is never called.
+See [Running with the database](../README.md#running-with-the-database-backend--mysql).
 
 > **Naming:** the product UI is branded **StickSmart** (that's the name used in
 > the final Figma). **TripleThr3at** is the team / repository name.
@@ -14,10 +16,11 @@ backend; it will call Ethan's Python/MySQL API over `fetch` in a later ticket.
 Any static file server works. From the repo root:
 
 ```bash
-python3 -m http.server 8000 --directory frontend
+python3 -m http.server 8080 --directory frontend
 ```
 
-Then open <http://localhost:8000>.
+Then open <http://localhost:8080>. Use port **8080**: the backend API (port 8000)
+only accepts requests from an app on 8080.
 
 > ES modules (`<script type="module">`) require `http://`, not opening the
 > file directly (`file://`) — use the command above.

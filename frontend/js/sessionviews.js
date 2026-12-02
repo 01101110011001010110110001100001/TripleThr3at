@@ -400,7 +400,8 @@ function summary(st) {
       </section>
 
       <div class="cta-row">
-        <button type="button" class="btn btn--primary" data-action="back-training">Back to Training</button>
+        <button type="button" class="btn btn--primary" data-action="view-progress">View Your Progress →</button>
+        <button type="button" class="btn btn--secondary" data-action="back-training">Back to Training</button>
         <button type="button" class="btn btn--secondary" data-action="back-review">Review This Workout</button>
       </div>
     </section>`;

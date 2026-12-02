@@ -15,10 +15,10 @@ heads-up reminders, and saved progress — no account required.
 No install, no account. Open the app in a browser:
 
 ```bash
-python3 -m http.server 8000 --directory frontend
+python3 -m http.server 8080 --directory frontend
 ```
 
-Then open <http://localhost:8000>. You start as a **Guest** — browse, build, and
+Then open <http://localhost:8080>. You start as a **Guest** — browse, build, and
 train right away. Everything you save (workouts, preferences, progress) is kept
 **in that browser, on that device**.
 

@@ -405,6 +405,12 @@ viewEl.addEventListener("click", (e) => {
       location.hash = "#/training";
       break;
 
+    case "view-progress":
+      clearRemoved();
+      resetSession();
+      location.hash = "#/progress";
+      break;
+
     case "back-review":
       resetSession();
       location.hash = "#/review";

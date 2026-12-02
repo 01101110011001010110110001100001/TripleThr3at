@@ -23,6 +23,20 @@ I wanted to keep the backend fairly simple while making sure it could communicat
 
 ## Getting Started
 
+### Quick start (scripts)
+
+Needs MySQL 8 running and Python 3.9 or newer. From the main project folder:
+
+| | Mac / Linux | Windows (PowerShell) |
+|---|---|---|
+| 1. Set up the database (safe to rerun, never drops data) | `./scripts/setup-db.sh` | `powershell -ExecutionPolicy Bypass -File scripts\setup-db.ps1` |
+| 2. Start API (:8000) + app (:8080) | `./scripts/start-local.sh` | `powershell -ExecutionPolicy Bypass -File scripts\start-local.ps1` |
+
+The first database run creates `.env` with an empty MySQL password; if your MySQL root user has one, set `DB_PASSWORD` in `.env` and run it again. The steps below are the same setup done by hand.
+
+On Mac, replace `py` with `python3` and `.\backend\.venv\Scripts\python.exe` with `backend/.venv/bin/python` in the commands below.
+
+
 ### 1. Set Up the Database
 
 Open MySQL Workbench and connect to your local MySQL server.

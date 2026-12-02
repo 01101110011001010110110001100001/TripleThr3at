@@ -15,10 +15,10 @@ Pick any one of the options below.
 Python 3 ships with a built-in server. From the **repo root**:
 
 ```bash
-python3 -m http.server 8000 --directory frontend
+python3 -m http.server 8080 --directory frontend
 ```
 
-Then open <http://localhost:8000> in your browser.
+Then open <http://localhost:8080> in your browser.
 
 Stop it with `Ctrl+C`.
 
