@@ -376,9 +376,9 @@ a { color: var(--blue-strong); }
     z-index: 30;
     transform: translateX(-100%);
     transition: transform 0.2s var(--ease);
-    box-shadow: 14px 0 36px #071b3555;
+    box-shadow: none; /* only cast a shadow while open, so it never bleeds onto the page */
   }
-  .side.drawer-open { transform: translateX(0); }
+  .side.drawer-open { transform: translateX(0); box-shadow: 14px 0 36px #071b3555; }
   .drawer-close { display: grid; place-items: center; }
   .topbar { display: flex; }
   .bottom-nav { display: grid; }
@@ -1564,3 +1564,535 @@ html.pref-reduced-motion .rink.is-animating .rink-player { animation: none; }
 }
 .rec__evidence .coach-glyph { color: var(--blue); }
 .rec .btn { flex: 0 0 auto; }
+
+/* =====================================================================
+   Figma visual alignment
+   ---------------------------------------------------------------------
+   Brings typography, the sidebar, the Home hero, and drill diagrams in
+   line with the approved prototype (polish-cause-11757856.figma.site):
+   Roboto Slab headings, DM Mono eyebrows/tags/labels, Work Sans body,
+   a wider content column, and light rink-style drill diagrams.
+   ===================================================================== */
+
+:root {
+  --font-display: "Roboto Slab", Georgia, "Times New Roman", serif;
+  --font-mono: "DM Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --side-w: 242px;
+}
+
+/* ---- Typography ---- */
+h1, h2 { font-family: var(--font-display); color: var(--navy); }
+h3 { color: var(--navy); }
+.view h1,
+.view > h1,
+.heading-row h1 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(2.2rem, 4vw, 3.55rem);
+  line-height: 0.98;
+  letter-spacing: -0.045em;
+  margin: 0 0 14px;
+}
+.view h2 { font-weight: 600; letter-spacing: -0.03em; line-height: 1.1; }
+.view h1 em, .view h2 em { font-style: normal; color: var(--blue); }
+
+.eyebrow {
+  display: block;
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: 0.69rem;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: var(--blue);
+  margin: 0 0 14px;
+}
+.eyebrow span { color: var(--orange); margin: 0 5px; }
+
+.section-label,
+.stat small,
+.summary-metrics small,
+.timer-caption {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: 0.69rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Tag chips — DM Mono, square-ish, bordered (Figma .tag) */
+.tag {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: 0.66rem;
+  letter-spacing: 0.04em;
+  padding: 5px 7px;
+  border-radius: 4px;
+  background: #d8edf9;
+  color: var(--blue-strong);
+  border: 1px solid #a9d3ea;
+}
+.tag--orange { background: #fff0d9; color: #713d00; border-color: #efb867; }
+
+/* Numeric display values use the slab face */
+.summary-total b,
+.summary-metrics b,
+.stat b,
+.builder-total b {
+  font-family: var(--font-display);
+  color: var(--navy);
+}
+.summary-total b { font-size: 2.6rem; color: var(--blue); line-height: 1.05; }
+.summary-metrics b { font-weight: 700; font-size: 1.6rem; }
+.builder-total b { font-weight: 600; font-size: 1.6rem; }
+
+/* Session timers use the slab face, like the prototype */
+.timer, .rest-timer, .countdown-number { font-family: var(--font-display); letter-spacing: -0.06em; }
+
+/* ---- Buttons ---- */
+.btn {
+  min-height: 47px;
+  padding: 12px 17px;
+  border-radius: 8px;
+  font-weight: 800;
+  font-size: 0.9rem;
+  gap: 14px;
+  border-width: 1px;
+  transition: background-color 0.2s, transform 0.2s, border-color 0.2s;
+}
+.btn--primary { box-shadow: 0 5px 12px #1676b940; }
+.btn--primary:hover { background: #095c96; transform: translateY(-1px); }
+.btn--secondary { border-color: #afbfca; color: var(--navy); }
+.btn--quiet { color: var(--navy); }
+.btn--quiet:hover { color: var(--blue-strong); }
+.btn--sm { min-height: 44px; padding: 8px 14px; }
+.btn--danger { box-shadow: none; }
+
+/* ---- Content column (Figma .content: 1120px, 52/54px padding) ---- */
+#view { max-width: 1120px; padding: 52px 54px 70px; }
+@media (max-width: 1000px) {
+  #view { padding: 38px 30px 60px; }
+}
+
+/* ---- Sidebar ---- */
+.side { padding: 28px 14px 18px; }
+.brand { text-transform: uppercase; letter-spacing: 0.08em; font-size: 15px; gap: 6px; }
+.brand__mark {
+  width: auto;
+  height: auto;
+  background: none;
+  border-radius: 0;
+  color: var(--orange);
+  font-size: 26px;
+  line-height: 1;
+}
+.brand__word em { font-style: normal; color: #60b9ee; }
+.side .brand { padding-bottom: 34px; }
+.side__section {
+  margin: 0;
+  padding: 0 12px 10px;
+  font: 500 0.69rem var(--font-mono);
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: #7f9ab5;
+}
+.side__label { font-size: 12px; letter-spacing: 0.02em; color: #8da8be; padding-top: 16px; }
+.side__foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-top: 1px solid #24496f;
+  padding: 18px 10px 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: #d7e3ee;
+}
+.side__foot small { display: block; color: #8da8be; font-weight: 400; margin-top: 2px; }
+.side__avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 31px;
+  height: 31px;
+  border-radius: 50%;
+  background: var(--orange);
+  color: var(--navy);
+  font: 700 11px var(--font-mono);
+}
+
+/* Mobile top bar brand: navy word, blue accent */
+.topbar .brand { font-size: 13px; letter-spacing: 0.06em; }
+.topbar .brand__mark { font-size: 22px; }
+.topbar .brand__word em { color: var(--blue); }
+
+/* ---- Home: hero + featured preset ---- */
+.welcome-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 28px;
+  align-items: center;
+}
+.view--home h1 { font-size: clamp(2.6rem, 6vw, 4.9rem); margin: 18px 0; }
+.view--home .lead { font-size: 1.125rem; line-height: 1.6; max-width: 590px; margin: 0; }
+.view--home .cta-row { margin: 28px 0 22px; align-items: center; }
+.view--home .account-note {
+  background: none;
+  border: 0;
+  border-left: 4px solid var(--orange);
+  border-radius: 0;
+  padding: 10px 14px;
+  margin: 0;
+  font-size: 0.82rem;
+}
+
+.welcome-visual {
+  position: relative;
+  background: var(--navy);
+  border-radius: 24px;
+  height: 430px;
+  padding: 36px;
+  overflow: hidden;
+}
+.hero-rink {
+  isolation: isolate;
+  position: relative;
+  height: 255px;
+  margin: 92px -85px 0 25px;
+  background: #dff1f6;
+  border: 3px solid #fff;
+  border-radius: 12px;
+  overflow: hidden;
+  transform: rotate(-8deg);
+}
+.hero-rink::before,
+.hero-rink::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  z-index: 1;
+  width: 52px;
+  height: 52px;
+  border: 2px solid #e05842;
+  border-radius: 50%;
+}
+.hero-rink::before { left: -28px; }
+.hero-rink::after { right: -28px; }
+.hero-rink__line { position: absolute; top: 0; bottom: 0; z-index: 1; width: 3px; }
+.hero-rink__line--blue { left: 25%; background: #2387cb; }
+.hero-rink__line--red { left: 50%; width: 4px; background: #e05842; }
+.hero-rink__dot {
+  position: absolute;
+  z-index: 2;
+  width: 12px;
+  height: 12px;
+  border: 2px solid #2387cb;
+  border-radius: 50%;
+}
+.hero-rink__dot--one { top: 25%; left: 16%; }
+.hero-rink__dot--two { bottom: 25%; right: 16%; }
+.hero-rink__puck {
+  position: absolute;
+  z-index: 4;
+  bottom: 27%;
+  left: 9%;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #192432;
+}
+.hero-rink svg { position: absolute; inset: 0; z-index: 3; width: 100%; height: 100%; }
+
+.welcome-stat {
+  position: absolute;
+  top: 30px;
+  left: 28px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  max-width: calc(100% - 56px);
+  padding: 18px 20px;
+  background: #fff;
+  border: 0;
+  border-radius: 12px;
+  box-shadow: 0 12px 28px #0004;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.2s;
+}
+.welcome-stat:hover { transform: translateY(-2px); }
+.welcome-stat small {
+  font: 500 0.66rem var(--font-mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--blue-strong);
+}
+.welcome-stat b { margin: 5px 0; font: 600 1.32rem var(--font-display); color: var(--navy); }
+.welcome-stat span { font-size: 0.78rem; color: var(--muted); }
+.welcome-stat em {
+  margin-top: 10px;
+  font-style: normal;
+  font-weight: 800;
+  font-size: 0.78rem;
+  color: var(--blue-strong);
+}
+
+.benefit-row {
+  list-style: none;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 18px;
+  margin: 36px 0 8px;
+  padding: 26px 0 0;
+  border-top: 1px solid var(--line);
+}
+.benefit-row li { display: grid; grid-template-columns: 42px 1fr; align-content: start; }
+.benefit-row .num { grid-row: 1 / 3; font: 500 0.75rem var(--font-mono); color: var(--blue); padding-top: 2px; }
+.benefit-row h3 { margin: 0; font-size: 1rem; }
+.benefit-row p { margin: 4px 0 0; color: var(--muted); font-size: 0.85rem; line-height: 1.5; }
+
+@media (min-width: 768px) {
+  .benefit-row { grid-template-columns: repeat(3, 1fr); gap: 28px; }
+}
+@media (min-width: 1000px) {
+  .welcome-grid { grid-template-columns: 1.05fr 0.95fr; gap: 52px; min-height: 480px; }
+}
+@media (min-width: 768px) and (max-width: 999.98px) {
+  .welcome-visual { height: 340px; }
+  .hero-rink { margin-top: 110px; height: 210px; }
+}
+
+/* ---- Drill diagrams: light rink cards (Figma .drill-demo) ---- */
+.rink {
+  background: #eef5f8;
+  color: var(--navy);
+  border-radius: 12px;
+  padding: 14px;
+}
+.rink--compact { padding: 10px; border-radius: 9px; }
+.rink__label {
+  font: 700 0.63rem var(--font-mono);
+  letter-spacing: 0.05em;
+  text-align: center;
+  color: var(--navy);
+  margin-bottom: 8px;
+}
+.rink__caption { color: var(--muted); font-size: 0.72rem; }
+.rink--compact .rink__caption { font-size: 0.72rem; }
+.rink-surface { fill: #fff; stroke: #bfd1dc; stroke-width: 1.5; }
+.rink-line { stroke: #d6e3ea; stroke-width: 2; stroke-dasharray: 4 6; }
+.rink-marker { fill: var(--blue); stroke: #fff; stroke-width: 6; paint-order: stroke; }
+.rink-box { stroke: #bfd1dc; }
+.rink-path { stroke-width: 4; stroke-dasharray: 7 6; }
+.rink-player { fill: var(--navy); stroke: #fff; stroke-width: 3; }
+@keyframes rink-march { to { stroke-dashoffset: -26; } }
+
+/* Drill detail: navy demo panel holding the light diagram */
+.demo {
+  background: var(--navy);
+  border-radius: var(--radius);
+  padding: 16px;
+}
+.demo .rink { background: #fff; }
+.demo-play {
+  background: #163b65;
+  border: 1px solid #2f5a85;
+  min-height: 44px;
+}
+.demo-play:hover { background: #1d4a7c; }
+.marker-guide { background: #0c294c; border: 0; color: #fff; }
+.marker-guide b { color: #fff; }
+.marker-guide p { color: #b8d4e5; }
+
+/* Builder: Figma-sized section headings and touch-sized card actions */
+.builder-heading h2 { font-size: 1.6rem; margin: 10px 0 4px; }
+.drill__title { font-size: 1.05rem; }
+.details-link {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid #afbfca;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--navy);
+}
+.details-link:hover { border-color: var(--blue); text-decoration: none; }
+.add-drill { min-height: 44px; border-radius: 8px; font-weight: 800; }
+.drill .tag { align-self: flex-start; }
+
+/* Preset strip: navy (Figma .workout-strip) */
+.preset-section { background: var(--navy); border-color: var(--navy); color: #fff; }
+.preset-section h2 { color: #fff; }
+.preset-section p { color: #b9ccdc; }
+.workout-strip h2 { font-size: 1.32rem; margin: 10px 0 4px; }
+
+/* ---- Mobile ---- */
+.menu-toggle, .drawer-close { width: 44px; height: 44px; }
+.seg-btn, .switch { min-height: 44px; }
+.back-link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
+.topbar .brand { min-height: 44px; }
+.move-controls button { min-width: 44px; min-height: 44px; }
+.row-remove { min-height: 44px; }
+.text-link { min-height: 44px; padding: 0 4px; white-space: nowrap; }
+.panel-top { flex-wrap: wrap; }
+.docklink[aria-current="page"] { color: #08669f; font-weight: 800; }
+
+@media (max-width: 767.98px) {
+  #view { padding: 24px 16px calc(86px + env(safe-area-inset-bottom)); }
+  .view h1,
+  .view > h1,
+  .heading-row h1 {
+    font-size: clamp(1.95rem, 9vw, 2.5rem);
+    line-height: 1.02;
+    overflow-wrap: anywhere;
+  }
+  .eyebrow { font-size: 0.63rem; margin-bottom: 11px; }
+  .builder-heading h2 { font-size: 1.4rem; }
+
+  .view--home h1 { font-size: clamp(2.1rem, 10vw, 2.6rem); max-width: 330px; margin: 16px 0 14px; }
+  .view--home .lead { font-size: 0.95rem; line-height: 1.55; }
+  .view--home .cta-row { display: grid; grid-template-columns: 1fr; gap: 11px; margin: 24px 0 20px; }
+  .view--home .cta-row .btn { width: 100%; min-height: 50px; }
+  .view--home .cta-row .btn--quiet { min-height: 44px; }
+
+  .welcome-visual { height: 270px; padding: 20px; }
+  .hero-rink { height: 170px; margin: 70px -75px 0 10px; }
+  .welcome-stat { top: 18px; left: 18px; max-width: calc(100% - 36px); padding: 12px 14px; }
+  .welcome-stat b { font-size: 1.15rem; }
+  .welcome-stat em { margin-top: 6px; }
+}
+
+/* =====================================================================
+   TRI-35 — Review settings, restore order, auto-next, available space
+   ===================================================================== */
+
+/* Per-drill settings sit on their own line under each review row. */
+.reorder-row { flex-wrap: wrap; }
+/* Keep the drill name readable: on narrow screens the move controls wrap instead. */
+.reorder-info { flex: 1 1 9rem; }
+.reorder-row .move-controls { margin-left: auto; }
+.drill-settings {
+  flex: 1 1 100%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line);
+}
+.drill-setting {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  min-width: 0;
+}
+.drill-setting > span:first-child {
+  font: 500 0.66rem var(--font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.drill-setting select,
+.drill-setting input {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid #b8c5cf;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.92rem;
+}
+.drill-setting select:focus-visible,
+.drill-setting input:focus-visible { border-color: var(--blue); }
+.drill-setting__goal { display: flex; align-items: center; gap: 6px; }
+.drill-setting__goal input { flex: 1 1 auto; min-width: 0; }
+.drill-setting__goal small { color: var(--muted); font-size: 0.8rem; white-space: nowrap; }
+.drill-setting--static b {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+/* Restore original order */
+.editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-top: 14px;
+}
+.editor-actions span { color: var(--muted); font-size: 0.82rem; }
+.editor-actions .btn:disabled { opacity: 0.5; cursor: default; box-shadow: none; }
+
+/* Auto-next switch in the planned-session summary */
+.auto-next {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 16px 0 4px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.auto-next .setting__label b { display: block; font-size: 0.92rem; }
+.auto-next .setting__label small { display: block; color: var(--muted); font-size: 0.8rem; margin-top: 2px; }
+
+/* Space fit on drill cards (text + icon, not colour alone) */
+.space-fact svg { color: var(--blue); }
+.space-fact--warn { color: #7a5212; }
+.space-fact--warn svg { color: #b36b00; }
+.setup-field .field-hint { display: block; margin-top: 6px; }
+
+@media (max-width: 540px) {
+  .drill-settings { grid-template-columns: 1fr 1fr; }
+  .drill-settings > :first-child { grid-column: 1 / -1; }
+}
+
+/* Voice hint inside the End-workout dialog */
+.confirm-voice { margin: 0 0 4px; font-size: 0.9rem; color: var(--blue-strong); }
+
+/* =====================================================================
+   Skip drill
+   ===================================================================== */
+.skip-ctrl { background: var(--paper); grid-column: 1 / -1; } /* phones: full-width row under Pause / Complete */
+.skip-ctrl.large-ctrl { min-height: 56px; }
+@media (min-width: 600px) {
+  .active-controls { grid-template-columns: 1fr 1.2fr 1fr; }
+  .skip-ctrl { grid-column: auto; }
+}
+.skip-drill-ready { width: 100%; margin-top: 10px; min-height: 52px; }
+.summary-drill.is-skipped .summary-status { color: var(--muted); }
+
+/* Audio prompts: toggle + "Test audio" side by side */
+.audio-pref__row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.coach-audio--test { min-height: 44px; }
+.coach-audio { min-height: 44px; }
+
+/* iPhone: "Tap to keep listening" when the phone stops the mic */
+.voice-resume { width: 100%; margin: 8px 0 4px; min-height: 52px; }
+
+/* ?debug — on-screen speech / mic log for diagnosing phones */
+.speech-debug {
+  position: fixed;
+  left: 8px;
+  right: 8px;
+  bottom: calc(72px + env(safe-area-inset-bottom));
+  z-index: 50;
+  max-height: 40vh;
+  overflow: auto;
+  margin: 0;
+  padding: 8px 10px;
+  background: #071b35e6;
+  color: #d7f5d0;
+  font: 11px/1.4 var(--font-mono);
+  white-space: pre-wrap;
+  border-radius: 8px;
+  pointer-events: none;
+}
+@media (min-width: 768px) { .speech-debug { left: auto; width: 420px; bottom: 12px; } }

@@ -46,7 +46,9 @@ demo.
 ## 3. Review & reorder (25s)
 
 - **Do:** Click **Review Workout**. Drag a row or use ↑/↓ to reorder; remove one
-  and hit **Undo**. Point out the live active/rest/planned totals.
+  and hit **Undo**. Change a drill's **Duration** to 2:00 and its **Goal**, then
+  **Restore original order** to show settings are kept. Point out the live
+  active/rest/planned totals and the **auto-start next drill** switch.
 - **Say:** "This is the exact order the session runs. I can reorder by drag or
   buttons, and undo a removal in one step. Totals update live."
 

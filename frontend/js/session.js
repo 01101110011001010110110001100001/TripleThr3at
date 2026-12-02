@@ -14,7 +14,8 @@
 //   "tick"  — only a timer value changed (update the time display in place)
 //   "phase" — structural change (re-render the view)
 
-import { getDrill } from "./drills.js";
+import { getDrill, configureDrill } from "./drills.js";
+import { getPrefs } from "./prefs.js";
 import { recordSession } from "./history.js";
 import {
   reminderRotation,
@@ -22,6 +23,8 @@ import {
   TEN_SECONDS_CUE,
   speak,
   cancelSpeech,
+  isSpeaking,
+  PRIORITY,
   audioEnabled,
   speechSupported,
   toggleAudio,
@@ -37,11 +40,14 @@ import {
 
 const DEMO_MULTIPLIER = 15; // demo speed so a review isn't a 4-minute wait
 
-// Live-feedback cadence (all measured in real drill-seconds, so the schedule is
-// unaffected by demo speed). Reminders are rate-limited to one per REMINDER_GAP.
+// Live-feedback cadence. The schedule (first reminder, gap between reminders)
+// is in drill-seconds, so it scales with demo speed — but how long a tip stays
+// readable and the minimum spacing between tips are in REAL seconds (timer
+// ticks), so demo speed can never make tips flash past or talk over each other.
 const REMINDER_FIRST = 20; // first reminder after 20s of active time
 const REMINDER_GAP = 45; // minimum active-seconds between reminders
-const PROMPT_TTL = 8; // active-seconds a transient prompt stays on screen
+const PROMPT_TTL = 8; // real seconds a tip stays on screen (longer while still being spoken)
+const MIN_TIP_SPACING = 8; // real seconds between the start of one tip and the next
 const TEN_AT = 10; // "ten seconds left" threshold
 const REMINDER_LOCKOUT = 15; // no reminders inside the final seconds
 
@@ -50,6 +56,7 @@ const s = {
   mode: "timer", // "timer" (built here) | "camera" (simulated — TRI-15)
   source: "custom",
   workout: [], // snapshot of the chosen drill order (names)
+  config: {}, // snapshot of per-drill settings { name: { activeSeconds, restSeconds, targetCount } }
   index: 0,
   phase: "ready", // ready | countdown | active | rest | summary
   countdown: 3,
@@ -59,6 +66,9 @@ const s = {
   restElapsed: 0,
   currentActiveElapsed: 0, // active time on the current drill (for "partial")
   completedCount: 0, // drills fully completed
+  skippedCount: 0, // drills the player chose to skip
+  outcome: [], // per drill index: "completed" | "skipped" (unset = not finished)
+  countdownFromRestAt: 0, // when a countdown began straight after rest (voice-skip guard)
   partial: false, // current drill partially done when ended early
   paused: false,
   confirmOpen: false,
@@ -73,6 +83,7 @@ const s = {
   reminderIndex: 0,
   nextReminderAt: REMINDER_FIRST, // active-elapsed threshold for the next reminder
   tenFired: false, // ten-seconds-left prompt fired for this drill
+  ticksSincePrompt: MIN_TIP_SPACING, // real seconds since the last prompt appeared
   audioOn: audioEnabled(), // spoken prompts on (and supported)
   audioSupported: speechSupported(),
 };
@@ -89,7 +100,7 @@ function syncBackend(action) {
   });
 }
 
-function startBackend(workout) {
+function startBackend(workout, config = {}) {
   if (!backendEnabled) return;
   const names = [...workout];
   syncBackend(async () => {
@@ -98,7 +109,7 @@ function startBackend(workout) {
     console.info("StickSmart: creating workout", names);
     const drills = await getDrills();
     const steps = names.map(name => {
-      const local = getDrill(name);
+      const local = configureDrill(getDrill(name), config[name]);
       const drill = drills.find(d => d.name === local?.name);
       if (!drill || !local) throw new Error("Unknown drill: " + name);
       return { drill_id: drill.drill_id, target_seconds: local.activeSeconds };
@@ -150,8 +161,13 @@ function stopLoop() {
   timer = null;
 }
 
+// A drill in the session with the player's review settings applied.
+function drillAt(i) {
+  return configureDrill(getDrill(s.workout[i]), s.config[s.workout[i]]);
+}
+
 function currentDrill() {
-  return getDrill(s.workout[s.index]);
+  return drillAt(s.index);
 }
 
 function tick() {
@@ -192,7 +208,9 @@ function tick() {
     s.restRemaining -= dec;
     s.restElapsed += dec;
     if (s.restRemaining <= 0) {
-      continueNext();
+      // Rest ran out: count down into the next drill, or wait on Ready if the
+      // player turned "Automatically start next drill" off.
+      continueNext({ auto: getPrefs().autoNext, fromRest: true });
     } else {
       notify("tick");
     }
@@ -214,7 +232,8 @@ function enterActive() {
   s.tenFired = false;
   s.prompt = null;
   s.promptTtl = 0;
-  speak(`${d.name}. Go.`);
+  s.ticksSincePrompt = 0; // let "Go" be heard before the first tip
+  speak(`${d.name}. Go.`, { priority: PRIORITY.key });
 }
 
 // --- Live technique feedback (TRI-17) ------------------------------------
@@ -222,22 +241,25 @@ function enterActive() {
 // Show a cue and (if audio is on and the session is running) speak it. Pause
 // silences prompts because the tick is gated by running(), so this is only
 // ever reached while the session is actually running.
-function setPrompt(cue) {
+function setPrompt(cue, priority = PRIORITY.tip) {
   s.prompt = cue;
   s.promptTtl = PROMPT_TTL;
+  s.ticksSincePrompt = 0;
   s.announce += 1; // signals the SR live region to re-announce
-  speak(`${cue.label}. ${cue.text}`);
+  speak(`${cue.label}. ${cue.text}`, { priority });
 }
 
 // Runs once per active tick (never while paused). Returns true when the visible
 // prompt changed, so the caller knows to re-render the coach panel.
 function updateActiveFeedback(prevRemaining, dec) {
   let changed = false;
+  s.ticksSincePrompt += 1; // one tick = one real second
 
-  // Expire the current transient prompt back to the steady reminder.
+  // Expire the current tip back to the steady reminder — counted in real
+  // seconds, and never while it is still being spoken.
   if (s.prompt) {
-    s.promptTtl -= dec;
-    if (s.promptTtl <= 0) {
+    s.promptTtl -= 1;
+    if (s.promptTtl <= 0 && !isSpeaking()) {
       s.prompt = null;
       changed = true;
     }
@@ -245,7 +267,7 @@ function updateActiveFeedback(prevRemaining, dec) {
 
   // Ten-seconds-left prompt — fires once, on crossing into the final window.
   if (!s.tenFired && prevRemaining > TEN_AT && s.activeRemaining <= TEN_AT) {
-    setPrompt(TEN_SECONDS_CUE);
+    setPrompt(TEN_SECONDS_CUE, PRIORITY.key);
     s.tenFired = true;
     return true;
   }
@@ -255,7 +277,9 @@ function updateActiveFeedback(prevRemaining, dec) {
   if (
     s.activeRemaining > REMINDER_LOCKOUT &&
     s.activeElapsed >= s.nextReminderAt &&
-    s.reminders.length
+    s.reminders.length &&
+    s.ticksSincePrompt >= MIN_TIP_SPACING &&
+    !isSpeaking() // wait until the previous tip has finished being spoken
   ) {
     setPrompt(s.reminders[s.reminderIndex % s.reminders.length]);
     s.reminderIndex += 1;
@@ -279,7 +303,8 @@ export function ingestTrackingEvent(evt) {
 // Completing the current drill — guarded so it only fires once per drill.
 function completeDrill() {
   if (s.phase !== "active") return;
-  s.completedCount = s.index + 1;
+  s.outcome[s.index] = "completed";
+  s.completedCount = s.outcome.filter((o) => o === "completed").length;
   const isLast = s.index >= s.workout.length - 1;
   if (isLast) {
     finish(false);
@@ -290,19 +315,27 @@ function completeDrill() {
     s.phase = "rest";
     s.restRemaining = d.restSeconds;
   } else {
-    continueNext();
+    continueNext({ auto: getPrefs().autoNext });
     return;
   }
   notify("phase");
 }
 
-function continueNext() {
+// Advance to the next drill. With `auto`, go straight into its three-second
+// countdown; otherwise wait on the Ready screen for the player.
+function continueNext({ auto = false, fromRest = false } = {}) {
   s.index += 1;
   if (s.index >= s.workout.length) {
     finish(false);
     return;
   }
-  s.phase = "ready";
+  if (auto) {
+    s.phase = "countdown";
+    s.countdown = 3;
+    s.countdownFromRestAt = fromRest ? Date.now() : 0;
+  } else {
+    s.phase = "ready";
+  }
   notify("phase");
 }
 
@@ -311,7 +344,7 @@ function finish(early) {
   s.endedEarly = early;
   // A drill with some active time that was not completed counts as partial.
   s.partial =
-    early && s.phase === "active" && s.currentActiveElapsed > 0;
+    early && s.phase === "active" && s.currentActiveElapsed > 0 && !s.outcome[s.index];
   s.phase = "summary";
   s.activeRun = false;
   s.paused = false;
@@ -321,22 +354,23 @@ function finish(early) {
   stopLoop();
   // Persist the real session metrics for Progress (TRI-23). Recorded once per
   // finished session, whether completed or ended early.
-  recordSession(s);
-    // Save the completed session to MySQL
+  recordSession({ ...s, statuses: s.workout.map((_, i) => statusAt(i)) });
+  // Save the finished session to MySQL (local API mode only).
   syncSession(early ? "abort" : "finish", {
-      completed_count: s.completedCount,
-      partial: s.partial
+    completed_count: s.completedCount,
+    partial: s.partial,
   });
   notify("phase");
 }
 
 // --- Public controls -----------------------------------------------------
 
-export function beginSession({ workout, source, mode = "timer" }) {
+export function beginSession({ workout, source, mode = "timer", config = {} }) {
   s.activeRun = true;
   s.mode = mode;
   s.source = source;
   s.workout = [...workout];
+  s.config = JSON.parse(JSON.stringify(config || {}));
   s.index = 0;
   s.phase = "ready";
   s.countdown = 3;
@@ -346,6 +380,8 @@ export function beginSession({ workout, source, mode = "timer" }) {
   s.restElapsed = 0;
   s.currentActiveElapsed = 0;
   s.completedCount = 0;
+  s.skippedCount = 0;
+  s.outcome = [];
   s.partial = false;
   s.paused = false;
   s.confirmOpen = false;
@@ -360,7 +396,7 @@ export function beginSession({ workout, source, mode = "timer" }) {
   s.audioSupported = speechSupported();
   cancelSpeech();
   startLoop();
-  startBackend(s.workout);
+  startBackend(s.workout, s.config);
   notify("phase");
 }
   
@@ -403,10 +439,41 @@ export function completeNow() {
   completeDrill();
 }
 
-// Skip the rest period and advance to the next drill.
+// Skip the current drill (Ready, countdown, or mid-drill). It is recorded as
+// "skipped" — never as completed — and any active time already spent on it
+// still counts, because it really happened. The next drill follows straight
+// away: its countdown starts (or, if skipped from Ready, its Ready screen).
+// Skipping the last drill finishes the workout.
+export function skipDrill() {
+  if (!s.activeRun || s.confirmOpen) return;
+  if (!["ready", "countdown", "active"].includes(s.phase)) return;
+  const fromReady = s.phase === "ready";
+  s.outcome[s.index] = "skipped";
+  s.skippedCount = s.outcome.filter((o) => o === "skipped").length;
+  s.paused = false;
+  s.prompt = null;
+  cancelSpeech(); // don't keep coaching a drill the player left
+  if (s.index >= s.workout.length - 1) {
+    s.phase = "skipped"; // not "active", so finish() doesn't mark it partial
+    finish(false);
+    return;
+  }
+  continueNext({ auto: !fromReady });
+}
+
+// Per-drill result for the summary: completed / skipped / partial / not started.
+function statusAt(i) {
+  if (s.outcome[i]) return s.outcome[i];
+  if (s.partial && i === s.index) return "partial";
+  return "not-started";
+}
+
+// Skip the rest period: the player chose to move on, so go into the next
+// drill's countdown (TRI-5: "Skipping rest should also lead into a countdown").
 export function skipRest() {
   if (s.phase !== "rest") return;
-  continueNext();
+  s.paused = false; // moving on — don't land in a frozen countdown
+  continueNext({ auto: true, fromRest: true });
 }
 
 export function openEndConfirm() {
@@ -451,5 +518,10 @@ export function isActive() {
 
 // Read-only snapshot for the views.
 export function getState() {
-  return { ...s, drill: s.workout.length ? currentDrill() : null };
+  return {
+    ...s,
+    drill: s.workout.length ? currentDrill() : null,
+    drills: s.workout.map((_, i) => drillAt(i)),
+    statuses: s.workout.map((_, i) => statusAt(i)),
+  };
 }

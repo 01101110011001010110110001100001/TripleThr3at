@@ -12,8 +12,10 @@ import { formatDuration } from "./drills.js";
 import {
   initVoice,
   toggleVoice,
-  disableVoice,
+  suspendVoice,
+  resumeVoiceIfWanted,
   isVoiceEnabled,
+  resumeListening,
 } from "./voice.js";
 import {
   getPrefs,
@@ -21,7 +23,14 @@ import {
   setPref,
   resetPrefs,
 } from "./prefs.js";
-import { toggleAudio } from "./feedback.js";
+import {
+  toggleAudio,
+  unlockSpeech,
+  isSpeechUnlocked,
+  testSpeech,
+  debugEnabled,
+  onDebugLog,
+} from "./feedback.js";
 import {
   subscribe,
   addToCustom,
@@ -34,6 +43,9 @@ import {
   reviewSource,
   getActive,
   getSource,
+  getConfig,
+  setDrillSetting,
+  restoreOriginalOrder,
 } from "./workout.js";
 import {
   subscribe as subscribeSession,
@@ -43,6 +55,7 @@ import {
   togglePause,
   completeNow,
   skipRest,
+  skipDrill,
   openEndConfirm,
   keepGoing,
   confirmEnd,
@@ -106,7 +119,7 @@ function router() {
   // Leaving the guided session tears down its timers and stops voice listening.
   if (route !== "session") {
     resetSession();
-    if (isVoiceEnabled()) disableVoice();
+    if (isVoiceEnabled()) suspendVoice(); // remembered for the next workout
   }
   render(route, param);
   closeDrawer({ restoreFocus: false });
@@ -178,7 +191,7 @@ subscribeSession((reason) => {
   } else rerenderInPlace();
   // Voice listening is scoped to an in-progress session: stop it once the
   // workout ends so the mic isn't left open on the summary screen.
-  if (getSessionState().phase === "summary" && isVoiceEnabled()) disableVoice();
+  if (getSessionState().phase === "summary" && isVoiceEnabled()) suspendVoice();
 });
 
 // --- Hands-free voice control (TRI-18) -----------------------------------
@@ -196,8 +209,28 @@ function updateVoiceDisplay() {
 // through the same session functions as touch, so their phase guards apply and
 // an out-of-context command is simply a no-op. "end" opens the confirmation
 // dialog rather than ending, so a mishear can never end the session.
+//
+// While that dialog is open it can be answered by voice too (hands stay on
+// the stick): "Yes" — or "End" again — ends the workout; "Keep going" / "No" /
+// "Resume" closes it. Ending still takes two separate utterances, and the
+// second must come at least CONFIRM_GAP_MS after the dialog opened so one
+// stretched-out or duplicated "end" can't do both steps.
+const CONFIRM_GAP_MS = 1500;
+// A voice "skip" this soon after rest hands over to the next countdown is
+// treated as late for the rest, not as "skip the next drill".
+const SKIP_GRACE_MS = 2000;
+let confirmOpenedAt = 0;
+
 function handleVoiceCommand(cmd) {
   const st = getSessionState();
+  if (st.confirmOpen) {
+    if (cmd === "confirm" || cmd === "end") {
+      if (Date.now() - confirmOpenedAt >= CONFIRM_GAP_MS) confirmEnd();
+    } else if (cmd === "keep" || cmd === "resume") {
+      keepGoing();
+    }
+    return; // nothing else acts while the dialog is open
+  }
   switch (cmd) {
     case "start":
       if (st.phase === "ready") startCountdown();
@@ -210,13 +243,22 @@ function handleVoiceCommand(cmd) {
       if (st.paused && !st.confirmOpen) togglePause();
       break;
     case "skip":
-      if (st.phase === "rest" && !st.paused) skipRest();
+      // On the rest screen "skip" skips the rest; during a drill (or its Ready
+      // screen / countdown) it skips the drill, same as the Skip Drill button.
+      if (st.phase === "rest") skipRest();
+      else if (st.phase === "countdown" && Date.now() - st.countdownFromRestAt < SKIP_GRACE_MS) {
+        // Rest just ended (or was just skipped): this "skip" was almost
+        // certainly meant for the rest, so don't also skip the next drill.
+      } else if (["ready", "countdown", "active"].includes(st.phase)) skipDrill();
       break;
     case "end":
-      if (st.activeRun && !st.confirmOpen) openEndConfirm();
+      if (st.activeRun) {
+        confirmOpenedAt = Date.now();
+        openEndConfirm();
+      }
       break;
     default:
-      break;
+      break; // "confirm" / "keep" do nothing outside the dialog
   }
 }
 
@@ -264,7 +306,14 @@ viewEl.addEventListener("focusin", (e) => {
 });
 
 // Text preferences (e.g. the guest display name) commit on change (blur/Enter).
+// Per-drill review settings (duration / goal / rest) also commit on change.
 viewEl.addEventListener("change", (e) => {
+  const setting = e.target.closest("[data-drill-setting]");
+  if (setting) {
+    pendingFocus = `#${setting.id}`;
+    setDrillSetting(setting.dataset.name, setting.dataset.drillSetting, setting.value);
+    return;
+  }
   const input = e.target.closest('input[data-pref]');
   if (!input) return;
   pendingFocus = `#${input.id}`;
@@ -280,6 +329,12 @@ viewEl.addEventListener("click", (e) => {
 
   const trigger = e.target.closest("[data-action]");
   if (!trigger) return;
+
+  // iPhone Safari only speaks after speech was started from a tap; taps on
+  // controls (Choose Training Mode, Start, …) keep it unlocked for the
+  // timer-driven prompts that follow. While voice is listening we only do this
+  // once, since on iPhone any speech also pauses the microphone.
+  if (!isVoiceEnabled() || !isSpeechUnlocked()) unlockSpeech();
 
   const action = trigger.dataset.action;
   const name = trigger.dataset.name;
@@ -308,6 +363,11 @@ viewEl.addEventListener("click", (e) => {
 
     case "undo":
       undoRemoval();
+      break;
+
+    case "restore-order":
+      pendingFocus = ".reorder-info"; // the button disables itself once restored
+      restoreOriginalOrder();
       break;
 
     case "move-up":
@@ -348,7 +408,10 @@ viewEl.addEventListener("click", (e) => {
 
     case "choose-mode":
       // Begin the guided timer session from the chosen order (TRI-12).
-      beginSession({ workout: getActive(), source: getSource(), mode: "timer" });
+      beginSession({ workout: getActive(), source: getSource(), mode: "timer", config: getConfig() });
+      // Voice was on in an earlier workout this visit: turn it back on now,
+      // inside this tap (iPhone only starts the mic from a tap).
+      resumeVoiceIfWanted();
       location.hash = "#/session";
       break;
 
@@ -368,6 +431,9 @@ viewEl.addEventListener("click", (e) => {
     case "skip-rest":
       skipRest();
       break;
+    case "skip-drill":
+      skipDrill();
+      break;
     case "end-confirm":
       openEndConfirm();
       break;
@@ -380,8 +446,15 @@ viewEl.addEventListener("click", (e) => {
     case "toggle-demo":
       toggleDemo();
       break;
+    case "test-audio":
+      testSpeech();
+      break;
     case "toggle-audio":
       toggleAudioPrompts();
+      break;
+    case "resume-voice":
+      resumeListening();
+      updateVoiceDisplay();
       break;
     case "toggle-voice":
       toggleVoice();
@@ -449,10 +522,19 @@ viewEl.addEventListener("click", (e) => {
 // --- Drag-and-drop reordering (review page) -------------------------------
 
 let dragFrom = null;
+let pointerInSettings = false; // pressing inside a row's settings must not start a drag
+
+viewEl.addEventListener("pointerdown", (e) => {
+  pointerInSettings = !!e.target.closest(".drill-settings");
+});
 
 viewEl.addEventListener("dragstart", (e) => {
   const row = e.target.closest(".reorder-row");
   if (!row) return;
+  if (pointerInSettings) {
+    e.preventDefault(); // let the select / number input behave normally
+    return;
+  }
   dragFrom = Number(row.dataset.index);
   row.classList.add("is-dragging");
   e.dataTransfer.effectAllowed = "move";
@@ -540,6 +622,17 @@ backdrop.addEventListener("click", () => closeDrawer());
 side.querySelectorAll("a[href]").forEach((link) => {
   link.addEventListener("click", () => closeDrawer({ restoreFocus: false }));
 });
+
+// --- Speech debug overlay (?debug) ----------------------------------------
+
+if (debugEnabled()) {
+  const box = document.createElement("pre");
+  box.className = "speech-debug";
+  box.setAttribute("aria-hidden", "true");
+  box.textContent = "speech debug on — start a workout (open with ?debug=off to hide)";
+  document.body.appendChild(box);
+  onDebugLog((lines) => (box.textContent = lines.join("\n")));
+}
 
 // --- Boot ----------------------------------------------------------------
 

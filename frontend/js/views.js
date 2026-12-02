@@ -15,7 +15,14 @@ import {
   getDrill,
   formatDuration,
   computeTotals,
+  configureDrill,
   targetLabel,
+  durationOptions,
+  restOptions,
+  fitsSpace,
+  SPACE_LABELS,
+  TARGET_MIN,
+  TARGET_MAX,
 } from "./drills.js";
 import { drillDiagram } from "./diagram.js";
 import {
@@ -24,6 +31,9 @@ import {
   getSource,
   getRemoved,
   isInCustom,
+  getConfig,
+  getActiveDrills,
+  isOriginalOrder,
 } from "./workout.js";
 import { renderSession } from "./sessionviews.js";
 import {
@@ -33,6 +43,7 @@ import {
   GOAL_TO_FOCUS,
   SKILL_LEVELS,
   SKILL_LABELS,
+  SPACE_LEVELS,
 } from "./prefs.js";
 import { audioEnabled, speechSupported } from "./feedback.js";
 import { getProgress, recommend, FOCUSES } from "./history.js";
@@ -93,15 +104,16 @@ function tag(label, tone = "blue") {
 // --- Home ----------------------------------------------------------------
 
 function home() {
-  const paths = [
+  const presetTotals = computeTotals(PRESET_DRILLS);
+  const benefits = [
     ["01", "Browse first", "Review drills and workouts before signing up."],
     ["02", "Guided training", "Run a guided workout with large touch controls and optional hands-free voice."],
     ["03", "See your progress", "After each session, progress saves on this device and recommendations come from your own history."],
   ]
     .map(
       ([n, t, d]) => `
-      <li class="path-card">
-        <span class="num">${n}</span>
+      <li>
+        <span class="num" aria-hidden="true">${n}</span>
         <h3>${t}</h3>
         <p>${d}</p>
       </li>`
@@ -110,29 +122,53 @@ function home() {
 
   return `
     <section class="view view--home" aria-labelledby="home-title">
-      <p class="eyebrow">Hockey training, made clear</p>
-      <h1 id="home-title">Smarter hockey training</h1>
-      <p class="lead">
-        Guided hockey workouts that help you practice puck control, hand speed,
-        and keeping your eyes up.
-      </p>
+      <div class="welcome-grid">
+        <div class="welcome-copy">
+          ${tag("Hockey training, made clear", "orange")}
+          <h1 id="home-title">Smarter hockey training</h1>
+          <p class="lead">
+            Guided hockey workouts that help you practice puck control, hand speed,
+            and keeping your eyes up.
+          </p>
 
-      <div class="cta-row">
-        <a class="btn btn--primary" href="#/training">Explore Training</a>
-        <a class="btn btn--secondary" href="#/setup">Set Up Now</a>
-        <a class="btn btn--quiet" href="#/profile">Profile &amp; Settings</a>
+          <div class="cta-row">
+            <a class="btn btn--primary" href="#/training">Explore Training <span aria-hidden="true">→</span></a>
+            <a class="btn btn--secondary" href="#/setup">Set Up Now <span aria-hidden="true">→</span></a>
+            <a class="btn btn--quiet" href="#/profile#settings">Settings <span aria-hidden="true">→</span></a>
+          </div>
+
+          <p class="account-note">
+            <b>No account needed to explore.</b>
+            <span>Your workouts, preferences, and progress already save on this device. Accounts for cross-device sync arrive in a later update.</span>
+          </p>
+        </div>
+
+        <div class="welcome-visual">
+          <div class="hero-rink" aria-hidden="true">
+            <i class="hero-rink__line hero-rink__line--blue"></i>
+            <i class="hero-rink__line hero-rink__line--red"></i>
+            <i class="hero-rink__dot hero-rink__dot--one"></i>
+            <i class="hero-rink__dot hero-rink__dot--two"></i>
+            <span class="hero-rink__puck"></span>
+            <svg viewBox="0 0 300 170" preserveAspectRatio="none" focusable="false">
+              <path d="M28 123 C83 27, 152 151, 263 46" fill="none" stroke="#ff9e1b" stroke-width="4" stroke-dasharray="7 7" />
+              <path d="M254 41 l11 7 -9 8" fill="none" stroke="#ff9e1b" stroke-width="4" />
+            </svg>
+          </div>
+          <button type="button" class="welcome-stat" data-action="review-preset">
+            <small>Preset workout</small>
+            <b>${PRESET_NAME}</b>
+            <span>${formatDuration(presetTotals.total)} total · ${PRESET_DRILLS.length} drills</span>
+            <em>Review preset <span aria-hidden="true">→</span></em>
+          </button>
+        </div>
       </div>
 
-      <p class="account-note">
-        <b>No account needed to explore.</b>
-        <span>Your workouts, preferences, and progress already save on this device. Accounts for cross-device sync arrive in a later update.</span>
-      </p>
-
-      <ul class="path-grid" aria-label="Ways to get started">${paths}</ul>
+      <ul class="benefit-row" aria-label="Ways to get started">${benefits}</ul>
 
       <p class="note">
         <b>Timers, navigation, guided sessions, optional voice, and saved progress all work in this demo.</b>
-        <span>Camera-based repetition and technique tracking is the next phase — it is clearly labeled wherever it would appear.</span>
+        <span>Camera-based repetition and technique tracking is not available in this version yet — it is clearly labeled wherever it would appear.</span>
       </p>
     </section>`;
 }
@@ -147,6 +183,16 @@ function undoBanner(source) {
       <span><b>${removed.name}</b> removed.</span>
       <button type="button" class="undo-btn" data-action="undo">Undo</button>
     </div>`;
+}
+
+// Space needed for a drill, checked against the player's "Available space"
+// setting (Setup / Profile). Text carries the meaning, not colour.
+function spaceFact(drill) {
+  const space = getPrefs().space;
+  const need = SPACE_LABELS[drill.space || "small"];
+  return fitsSpace(drill, space)
+    ? `<span class="space-fact">${icon.check} Space: ${need} · fits your space</span>`
+    : `<span class="space-fact space-fact--warn">${icon.info} Needs ${need.toLowerCase()} space · more than your ${SPACE_LABELS[space].toLowerCase()} setting</span>`;
 }
 
 function builderDrillCard(drill, index) {
@@ -169,6 +215,7 @@ function builderDrillCard(drill, index) {
       <div class="drill-facts">
         <span>${icon.clock} Default: ${drill.time}</span>
         <span>${icon.target} ${factTarget}</span>
+        ${spaceFact(drill)}
       </div>
       <div class="drill-actions">
         <button type="button" class="details-link" data-action="open-drill" data-slug="${drill.slug}">View details</button>
@@ -181,7 +228,8 @@ function builderDrillCard(drill, index) {
 
 function yourWorkoutPanel() {
   const custom = getCustom();
-  const totals = computeTotals(custom);
+  const config = getConfig("custom");
+  const totals = computeTotals(custom, config);
 
   const listMarkup =
     custom.length === 0
@@ -192,13 +240,13 @@ function yourWorkoutPanel() {
       : `<ol class="builder-workout-list">
            ${custom
              .map((name, i) => {
-               const d = getDrill(name);
+               const d = configureDrill(getDrill(name), config[name]);
                return `
              <li class="builder-workout-row">
                <span class="order-number">${i + 1}</span>
                <div class="builder-workout-row__info">
                  <b>${name}</b>
-                 <small>Selected: ${formatDuration(d.activeSeconds)} · Goal: ${d.goal}</small>
+                 <small>Selected: ${formatDuration(d.activeSeconds)} · Goal: ${targetLabel(d)}</small>
                </div>
                <button type="button" class="row-remove" data-action="remove-custom" data-name="${name}" aria-label="Remove ${name}">Remove</button>
              </li>`;
@@ -365,6 +413,7 @@ function drillDetail(slug) {
             <p><b>Measurement</b>${measurement}</p>
             <p><b>Default work interval</b>${drill.time}</p>
             <p><b>Rest</b>${drill.restSeconds} seconds between drills</p>
+            <p><b>Space needed</b>${SPACE_LABELS[drill.space || "small"]}${fitsSpace(drill, getPrefs().space) ? " · fits your space" : ` · more than your ${SPACE_LABELS[getPrefs().space].toLowerCase()} space setting`}</p>
           </div>
           ${repBlock}
           <div class="technique-cue">
@@ -387,32 +436,70 @@ function drillDetail(slug) {
 
 // --- Workout review (reorder) --------------------------------------------
 
+// Per-drill settings on the review screen (TRI-5 / Figma "drill-settings"):
+// duration, goal (rep drills), and rest after (every drill but the last).
+function drillSettings(d, i, isLast) {
+  const id = `${d.slug}-${i}`;
+  const durations = durationOptions(d)
+    .map((v) => `<option value="${v}" ${v === d.activeSeconds ? "selected" : ""}>${formatDuration(v)}</option>`)
+    .join("");
+  const rests = restOptions(d)
+    .map((v) => `<option value="${v}" ${v === d.restSeconds ? "selected" : ""}>${v} sec</option>`)
+    .join("");
+  const goal =
+    d.measurement === "repetitions"
+      ? `<label class="drill-setting" for="goal-${id}">
+           <span>Goal</span>
+           <span class="drill-setting__goal">
+             <input id="goal-${id}" type="number" inputmode="numeric" min="${TARGET_MIN}" max="${TARGET_MAX}" step="1" value="${d.targetCount}" data-drill-setting="targetCount" data-name="${d.name}" />
+             <small>${d.targetUnit}</small>
+           </span>
+         </label>`
+      : `<p class="drill-setting drill-setting--static"><span>Goal</span><b>Full interval</b></p>`;
+  const rest = isLast
+    ? `<p class="drill-setting drill-setting--static"><span>Rest after</span><b>None · last drill</b></p>`
+    : `<label class="drill-setting" for="rest-${id}">
+         <span>Rest after</span>
+         <select id="rest-${id}" data-drill-setting="restSeconds" data-name="${d.name}">${rests}</select>
+       </label>`;
+  return `
+    <div class="drill-settings" role="group" aria-label="${d.name} settings">
+      <label class="drill-setting" for="dur-${id}">
+        <span>Duration</span>
+        <select id="dur-${id}" data-drill-setting="activeSeconds" data-name="${d.name}">${durations}</select>
+      </label>
+      ${goal}
+      ${rest}
+    </div>`;
+}
+
 function review() {
   const source = getSource();
-  const list = getActive();
-  const totals = computeTotals(list);
+  const drills = getActiveDrills();
+  const list = drills.map((d) => d.name);
+  const totals = computeTotals(list, getConfig());
   const title = source === "custom" ? "Custom Workout" : PRESET_NAME;
+  const p = getPrefs();
 
-  const orderList = list
-    .map((name, i) => {
-      const d = getDrill(name);
-      const isLast = i === list.length - 1;
-      const restText = isLast
-        ? "no rest after"
-        : `${d.restSeconds} sec rest after`;
+  const orderList = drills
+    .map((d, i) => {
+      const name = d.name;
+      const isLast = i === drills.length - 1;
+      const restText = isLast ? "no rest after" : `${d.restSeconds} sec rest after`;
       return `
       <li class="reorder-row" draggable="true" data-index="${i}">
         <span class="drag-handle" aria-hidden="true">⋮⋮</span>
         <span class="order-number">${i + 1}</span>
         <button type="button" class="reorder-info" data-action="open-drill" data-slug="${d.slug}">
           <b>${name}</b>
-          <small>Selected: ${formatDuration(d.activeSeconds)} active · ${restText}</small>
+          <small>Selected: ${formatDuration(d.activeSeconds)} active · ${targetLabel(d)} · ${restText}</small>
         </button>
         <div class="move-controls">
           <button type="button" data-action="move-up" data-index="${i}" aria-label="Move ${name} up" ${i === 0 ? "disabled" : ""}>↑<small>Up</small></button>
           <button type="button" data-action="move-down" data-index="${i}" aria-label="Move ${name} down" ${isLast ? "disabled" : ""}>↓<small>Down</small></button>
           <button type="button" class="remove-ctrl" data-action="remove-active" data-name="${name}" aria-label="Remove ${name}">×<small>Remove</small></button>
         </div>
+        ${drillSettings(d, i, isLast)}
       </li>`;
     })
     .join("");
@@ -423,7 +510,11 @@ function review() {
            <b>Your workout is empty.</b>
            <p>At least one drill is required. Return to the builder to continue.</p>
          </div>`
-      : `<ol class="reorder-list-items">${orderList}</ol>`;
+      : `<ol class="reorder-list-items">${orderList}</ol>
+         <div class="editor-actions">
+           <button type="button" class="btn btn--secondary btn--sm" data-action="restore-order" ${isOriginalOrder() ? "disabled" : ""}>↺ Restore original order</button>
+           <span>Restores order only; settings and removed drills stay unchanged.</span>
+         </div>`;
 
   return `
     <section class="view view--review" aria-labelledby="review-title">
@@ -434,7 +525,7 @@ function review() {
       <div class="heading-row">
         <div>
           <h1 id="review-title">${title}, <em>your plan.</em></h1>
-          <p class="lead">Preview and edit the exact order used by every training screen.</p>
+          <p class="lead">Set the order, duration, goal, and rest. Every training screen uses exactly this plan.</p>
         </div>
         ${
           list.length > 0
@@ -466,7 +557,15 @@ function review() {
             <li><span>Rest between drills</span><b>${formatDuration(totals.rest)}</b></li>
             <li><span>Drills</span><b>${list.length}</b></li>
           </ul>
-          <p class="note"><span>${icon.info} This order drives the session screens. Guided timers and training mode arrive in the next update.</span></p>
+          <div class="setting setting--inline auto-next">
+            <div class="setting__label"><b>Automatically start the next drill after rest</b><small>${
+              p.autoNext
+                ? "On: a three-second countdown starts when rest ends."
+                : "Off: the next drill waits on the Ready screen."
+            }</small></div>
+            ${switchCtrl("autoNext", p.autoNext, "Automatically start the next drill after rest")}
+          </div>
+          <p class="note"><span>${icon.info} This plan drives the guided timer session. Changes to a preset stay on this review and never alter your custom workout.</span></p>
         </aside>
       </div>
     </section>`;
@@ -535,7 +634,7 @@ function weekTrend(cur, prev) {
 function progressEmpty() {
   return `
     <section class="view view--progress" aria-labelledby="progress-title">
-      <p class="eyebrow">Progress</p>
+      <p class="eyebrow">Progress <span aria-hidden="true">•</span> Saved on this device</p>
       <h1 id="progress-title">Your <em>progress.</em></h1>
       <p class="lead">Your saved workouts and recommendations appear here.</p>
       <section class="panel" id="database-progress"></section>
@@ -571,8 +670,11 @@ function progress() {
   const m = prog.month;
   const at = prog.allTime;
 
+  const skippedNote = L.skippedCount ? ` · ${L.skippedCount} skipped` : "";
   const latestStatus = L.endedEarly
-    ? (L.partial ? "Ended early · 1 drill partial" : "Ended early")
+    ? (L.partial ? "Ended early · 1 drill partial" : "Ended early") + skippedNote
+    : L.skippedCount
+    ? `Workout finished${skippedNote}`
     : "Full workout complete";
 
   const recList =
@@ -582,7 +684,7 @@ function progress() {
 
   return `
     <section class="view view--progress" aria-labelledby="progress-title">
-      <p class="eyebrow">Progress</p>
+      <p class="eyebrow">Progress <span aria-hidden="true">•</span> Saved on this device</p>
       <h1 id="progress-title">Your <em>progress.</em></h1>
       <p class="lead">Built from your saved guided sessions.${prog.streak > 1 ? ` <b>${prog.streak}-day streak.</b>` : ""}</p>
       <section class="panel" id="database-progress"></section>
@@ -595,7 +697,7 @@ function progress() {
           <div class="metric">
             <small>DRILLS COMPLETED</small>
             <b>${L.completedCount} of ${L.plannedCount}</b>
-            <span>${L.source === "custom" ? "Custom workout" : "Preset workout"}</span>
+            <span>${L.source === "custom" ? "Custom workout" : "Preset workout"}${L.skippedCount ? ` · ${L.skippedCount} skipped` : ""}</span>
           </div>
           <div class="metric">
             <small>ACTIVE TIME</small>
@@ -660,7 +762,7 @@ function profile() {
 
   return `
     <section class="view view--profile" aria-labelledby="profile-title">
-      <p class="eyebrow">Profile</p>
+      <p class="eyebrow">Profile <span aria-hidden="true">•</span> Guest &amp; settings</p>
       <h1 id="profile-title">Your <em>profile.</em></h1>
       <p class="lead">Set training preferences and accessibility options. Everything here works without an account.</p>
 
@@ -705,6 +807,10 @@ function profile() {
             <div class="setting__label"><b>Primary goal</b><small>Drives your drill recommendations on Progress.</small></div>
             ${segmented("primaryGoal", p.primaryGoal, GOALS.map((g) => [g, GOAL_LABELS[g]]), "Primary goal")}
           </li>
+          <li class="setting">
+            <div class="setting__label"><b>Available space</b><small>Drills that need more room are flagged in Training.</small></div>
+            ${segmented("space", p.space, SPACE_LEVELS.map((v) => [v, SPACE_LABELS[v]]), "Available space")}
+          </li>
         </ul>
 
         <p class="section-label settings-group">ACCESSIBILITY</p>
@@ -728,6 +834,10 @@ function profile() {
                 ? switchCtrl(null, audioOn, "Audio prompts", { action: "toggle-audio-pref" })
                 : `<span class="setting-off">${icon.info}<span>Not available in this browser</span></span>`
             }
+          </li>
+          <li class="setting">
+            <div class="setting__label"><b>Automatically start next drill</b><small>Runs a three-second countdown when each between-drill rest ends. Off: the next drill waits on its Ready screen.</small></div>
+            ${switchCtrl("autoNext", p.autoNext, "Automatically start next drill")}
           </li>
           <li class="setting">
             <div class="setting__label"><b>Training mode</b><small>The working mode today.</small></div>
@@ -805,8 +915,9 @@ function setup() {
 
       <section class="panel setup-step" aria-labelledby="setup-profile-title">
         <p class="section-label">2 · PROFILE</p>
-        <h2 id="setup-profile-title">Training level &amp; goal</h2>
+        <h2 id="setup-profile-title">Training level, space &amp; goal</h2>
         <div class="setup-field"><span>Skill level</span>${segmented("skillLevel", p.skillLevel, SKILL_LEVELS.map((s) => [s, SKILL_LABELS[s]]), "Skill level")}</div>
+        <div class="setup-field"><span>Available space</span>${segmented("space", p.space, SPACE_LEVELS.map((v) => [v, SPACE_LABELS[v]]), "Available space")}<small class="field-hint">Small fits a hallway or garage corner; drills that need more room are flagged.</small></div>
         <div class="setup-field"><span>Primary goal</span>${segmented("primaryGoal", p.primaryGoal, GOALS.map((g) => [g, GOAL_LABELS[g]]), "Primary goal")}</div>
       </section>
 

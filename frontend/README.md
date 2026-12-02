@@ -103,10 +103,17 @@ placement, equipment, environment, measurement, work/rest intervals, what counts
 as one rep, and a technique cue (plus an animated movement diagram).
 
 **Review** lists the chosen drills in training order. Reorder by drag, or with
-the ↑/↓ controls; remove with one-step **Undo**; totals (active / rest / planned)
-update live. The chosen order is what *Choose Training Mode* hands off to the
-(later) guided session screens. The custom workout **persists** to
-`localStorage` so guest state survives navigation and reloads.
+the ↑/↓ controls; remove with one-step **Undo**; **Restore original order**
+resets order only. Each drill has its own Duration, Goal (rep drills) and Rest
+after (not shown for the last drill); totals (active / rest / planned) update
+live. The plan — order plus per-drill settings — is what *Choose Training Mode*
+hands to the guided session, so Ready, Active, Rest and the Summary all use the
+chosen values. The custom workout and its settings **persist** to
+`localStorage` (`sticksmart.workout.v1`) so guest state survives reloads.
+
+Preferences also include **Automatically start next drill** (rest → countdown,
+default on; skipping rest always counts down) and **Available space**
+(Small/Medium/Large; each drill declares the space it needs in `js/drills.js`).
 
 ## Navigation (matches the final Figma)
 
@@ -194,7 +201,8 @@ account yet.
 
 Design tokens in `:root` (`css/styles.css`) are taken from the final Figma
 prototype: light paper background `#f5f7f8`, white cards, navy ink `#13233a`,
-primary blue `#1676b9`, orange accent `#ff9e1b`, 16px radius, **Work Sans**
+primary blue `#1676b9`, orange accent `#ff9e1b`, 16px radius, **Work Sans** body,
+**Roboto Slab** headings and **DM Mono** eyebrows/tags/labels
 (loaded from Google Fonts). Adjust the whole theme from that one `:root` block.
 
 ## Scope

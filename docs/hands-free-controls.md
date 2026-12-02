@@ -13,8 +13,8 @@ voice is only ever additive, never a replacement:
 - Controls use `.large-ctrl` / `.large-start`: **≥64px tall, ≥140px wide**,
   which clears the WCAG 2.5.5 target-size guidance comfortably for gloved taps.
 - The transport verbs are always reachable by touch: **Start** (Ready /
-  countdown), **Pause / Resume**, **Complete Drill**, **Skip Rest**, and **End
-  Workout**.
+  countdown), **Pause / Resume**, **Complete Drill**, **Skip Drill**, **Skip
+  Rest**, and **End Workout**.
 - **Destructive actions confirm.** "End Workout" opens a confirmation dialog
   before anything is discarded, so neither a fat-fingered tap nor a misheard
   voice command can end a session outright.
@@ -31,8 +31,10 @@ the touch buttons, so it inherits their phase guards. Exposed commands:
 | **"Start" / "begin"** | Start the countdown | Ready screen only |
 | **"Pause" / "hold"** | Pause the timer | Active / countdown / rest |
 | **"Resume" / "continue"** | Resume from pause | Only while paused |
-| **"Skip"** | Skip the rest period | Rest screen only |
-| **"End" / "stop"** | Open the End-Workout confirmation | Never ends directly |
+| **"Skip"** | On the rest screen: skip the rest. During a drill (or its Ready / countdown): skip the drill | A "skip" in the first 2 s of a countdown that started from rest is ignored, so a late "skip the rest" can't also skip the next drill |
+| **"End" / "stop" / "finish" / "quit"** | Open the End-Workout confirmation | Never ends directly |
+| **"Yes"** (or "End" again) | End the workout | Only while that dialog is open, ≥1.5 s after it opened |
+| **"Keep going" / "No" / "Resume"** | Close the dialog and carry on | Only while that dialog is open |
 
 Only these are exposed; the UI lists exactly this set so athletes aren't guessing.
 
@@ -42,12 +44,19 @@ Always-listening voice mishears things, so the design keeps a mistake cheap:
 
 1. **Opt-in and not persisted.** Nothing listens until the athlete taps the
    toggle (that tap also triggers the microphone-permission prompt). It is *not*
-   remembered across reloads, so the mic is never opened by surprise.
+   remembered across reloads, so the mic is never opened by surprise. Within one
+   visit, once turned on it stays on for the next workout (restarted by the
+   *Choose Training Mode* tap) until the athlete turns it off.
 2. **Tiny, exact grammar.** Transcripts are matched on **whole words only**, so
    "restart", "upstart", or "I feel great" never fire a command — anything
    outside the five verbs is ignored.
 3. **Destructive command is guarded.** "End" opens the confirmation dialog
-   rather than ending, so a mishear can't end a session.
+   rather than ending, so a mishear can't end a session. The dialog can be
+   answered by voice ("Yes" / "Keep going") so hands can stay on the stick,
+   but ending always takes two separate utterances at least 1.5 s apart.
+   Because "end" is one short syllable, it is also accepted when it's only the
+   recogniser's 2nd/3rd guess, at a lower confidence (≥ 0.25), or heard as a
+   lone "and" / "in" — safe because all it can do is open the dialog.
 4. **Debounced.** A repeated identical command inside 1.2s is dropped.
 5. **Phase-guarded.** Commands run through the same functions as touch, so an
    out-of-context command (e.g. "skip" while not resting) is a harmless no-op.
@@ -55,6 +64,30 @@ Always-listening voice mishears things, so the design keeps a mistake cheap:
    stopped on leaving it or reaching the summary.
 7. **Low-confidence rejected.** A positive confidence below 0.5 is treated as a
    mishear (engines that report 0 for continuous results are still accepted).
+8. **The coach's own voice is filtered out.** The microphone also hears the
+   app's spoken tips. Words the coach said (or is about to say) in the last few
+   seconds are removed from the transcript before matching, so a tip can never
+   trigger a command, and "eyes up look forward… pause" still runs **pause**.
+   Because talking over a tip lowers the engine's confidence score, a low score
+   is accepted when what remains after removing the coach's words is a short
+   command.
+9. **Listening recovers by itself.** Browsers stop recognition on silence and
+   some (notably on phones) interrupt it while the page is speaking. Listening
+   restarts after a short delay with back-off if the restart fails, and routine
+   interruptions (`no-speech`, `aborted`) are not shown as errors.
+10. **iPhone / iPad.** iOS can't listen and speak at once: when the page
+    speaks it stops the microphone. So with voice on, the mic is **paused while
+    the coach speaks and restarted right after** (commands said mid-tip aren't
+    heard). If this iPhone refuses that automatic restart, voice stays on,
+    shows **Tap to keep listening** once, and from then on (this visit) tips are
+    **shown on screen instead of spoken** while voice is on — the panel says
+    so. A "mic blocked" message (and voice switching off) only happens if the
+    mic never started at all.
+    iPhone Safari also rarely marks speech as "final" and keeps one growing
+    transcript ("start … pause … skip"), so on iPhone/iPad the app acts on the
+    live transcript: it looks only at the newest words (the last three since
+    the previous command), so each command fires once and a new command later
+    in the same breath is still caught.
 
 ## Scope decision — what voice does *not* do
 
@@ -87,3 +120,13 @@ with a microphone** (the in-app Browser pane blocks mic capture), per the
 | `frontend/js/sessionviews.js` | `renderVoice()` / `renderVoiceInner()` — the voice panel shown in every session phase. |
 | `frontend/js/app.js` | `handleVoiceCommand()` routes commands to the session controls; disables voice on summary / leaving the session. |
 | `frontend/css/styles.css` | `.voice*` panel styles. |
+
+## Diagnosing a phone: the speech debug log
+
+Open the live site with `?debug` before the `#`, e.g.
+`…/TripleThr3at/?debug#/home`. A small log appears at the bottom of the screen
+showing what happens to every spoken prompt (unlocked, speak() called,
+speaking, finished, error, skipped and why) and to the microphone (listening,
+paused for the coach, restarted, errors). It stays on across reloads until you
+open the site with `?debug=off`. Take a screenshot of it after a drill to see
+exactly where speech or listening stops.

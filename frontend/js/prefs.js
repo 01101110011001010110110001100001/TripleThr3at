@@ -19,6 +19,8 @@
 // that preference (shared with the guided session), so settings delegates to it
 // rather than keeping a second, divergent copy.
 
+import { SPACE_LEVELS, SPACE_LABELS } from "./drills.js";
+
 const STORAGE_KEY = "sticksmart.prefs.v1";
 
 // Allowed values, so a stale/garbage stored value can never set an unknown
@@ -26,6 +28,9 @@ const STORAGE_KEY = "sticksmart.prefs.v1";
 export const ENVIRONMENTS = ["indoor", "outdoor"];
 export const SKILL_LEVELS = ["beginner", "intermediate", "advanced"];
 export const GOALS = ["control", "speed", "coordination", "awareness"];
+// Available training space (Figma setup "Typical practice"); defined with the
+// drill catalog because each drill declares the space it needs.
+export { SPACE_LEVELS, SPACE_LABELS };
 
 // Human labels for the stored values (used by the views and recommendations).
 export const GOAL_LABELS = {
@@ -54,6 +59,8 @@ const DEFAULTS = {
   environment: "indoor",
   skillLevel: "beginner",
   primaryGoal: "control",
+  space: "medium", // available training space — flags drills that need more room
+  autoNext: true, // start the next drill's countdown automatically when rest ends
   largeText: false, // accessibility: larger workout text
   reducedMotion: false, // accessibility: user override on top of the OS setting
   locationWeather: false, // OPTIONAL outdoor weather tips — off by default
@@ -73,6 +80,8 @@ function sanitize(saved) {
   if (ENVIRONMENTS.includes(saved.environment)) state.environment = saved.environment;
   if (SKILL_LEVELS.includes(saved.skillLevel)) state.skillLevel = saved.skillLevel;
   if (GOALS.includes(saved.primaryGoal)) state.primaryGoal = saved.primaryGoal;
+  if (SPACE_LEVELS.includes(saved.space)) state.space = saved.space;
+  if (typeof saved.autoNext === "boolean") state.autoNext = saved.autoNext;
   state.largeText = !!saved.largeText;
   state.reducedMotion = !!saved.reducedMotion;
   state.locationWeather = !!saved.locationWeather;
@@ -130,6 +139,8 @@ export function isDefault() {
     state.environment === DEFAULTS.environment &&
     state.skillLevel === DEFAULTS.skillLevel &&
     state.primaryGoal === DEFAULTS.primaryGoal &&
+    state.space === DEFAULTS.space &&
+    state.autoNext === DEFAULTS.autoNext &&
     !state.largeText &&
     !state.reducedMotion &&
     !state.locationWeather
@@ -157,6 +168,11 @@ export function setPref(key, value) {
       if (!GOALS.includes(value)) return state[key];
       state.primaryGoal = value;
       break;
+    case "space":
+      if (!SPACE_LEVELS.includes(value)) return state[key];
+      state.space = value;
+      break;
+    case "autoNext":
     case "largeText":
     case "reducedMotion":
     case "locationWeather":

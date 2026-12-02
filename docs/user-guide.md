@@ -55,8 +55,19 @@ environment, what counts as one rep, work/rest intervals, and a technique cue
 (with an animated movement diagram).
 
 **Review** lists your drills in training order. Reorder by drag or the ↑/↓
-controls; remove with one-step **Undo**. Totals (active / rest / planned) update
-live. Your custom workout **persists**, so it survives navigation and reloads.
+controls; remove with one-step **Undo**; **↺ Restore original order** puts the
+order back without undoing your settings or removals. Each drill has its own
+**Duration** (2–5 min), **Goal** (rep target, for rep-counted drills) and
+**Rest after** (30/45/60 s; none after the last drill). Totals (active / rest /
+planned) update live. Your custom workout and its settings **persist**, so they
+survive navigation and reloads; a preset's settings reset each time you open it.
+
+**Automatically start the next drill after rest** (on by default, also in
+Profile → Settings): when rest ends, a three-second countdown starts the next
+drill. Turn it off to have each drill wait on its Ready screen.
+
+**Available space** (Setup or Profile → Settings: Small / Medium / Large) flags
+drills whose layout needs more room — e.g. Edgework Circuit needs Medium.
 
 ## 4. Train a guided session
 
@@ -67,13 +78,20 @@ drill runs a phase cycle:
 
 ![Guided session — active drill](images/session-active.jpg)
 
-- **Big, glove-friendly controls:** Pause/Resume, Complete Drill, Skip Rest, and
-  End Workout (which confirms first).
+- **Big, glove-friendly controls:** Pause/Resume, Complete Drill, **Skip Drill**
+  (moves straight on; the drill shows as *Skipped* in results and Progress and
+  never counts as completed — on the last drill it reads *Skip & Finish*), Skip
+  Rest (goes straight into the next drill's countdown), and End Workout (which
+  confirms first).
 - **Pause-aware timers:** paused time and time spent in the end-workout dialog are
   excluded from your elapsed totals.
 - **Live coaching:** heads-up / posture reminders and a "ten seconds left"
   prompt. Every cue uses an **icon + words** (never colour alone). **Audio
   prompts** can be muted, and pausing silences them.
+  **Test audio** on the Ready screen plays a sample prompt. On iPhone/iPad,
+  Safari only allows spoken prompts after a tap, so the app unlocks speech on
+  your first tap (e.g. Choose Training Mode); if you hear nothing, turn off
+  Silent mode and turn the volume up.
 - **Hands-free voice (optional):** say *Start · Pause · Resume · Skip · End*. It's
   off by default, exposes only those commands, and "End" opens a confirmation so
   a mishear can't end your session. Browsers without speech recognition simply
@@ -81,8 +99,9 @@ drill runs a phase cycle:
 - **Demo speed** (on by default) runs timers ~15× so you can review the flow
   quickly; turn it off on the Ready screen for real-time training.
 
-At the end, the **Summary** shows drills completed (full vs. ended-early, with any
-partial drill marked), elapsed active and rest time, and that it was timer-only.
+At the end, the **Summary** shows each drill as Completed, Skipped, Partially
+completed or Not started, the drills-completed count (with how many were
+skipped), elapsed active and rest time, and that it was timer-only.
 
 ## 5. See your progress
 

@@ -4,11 +4,12 @@
 // Controls use data-action attributes wired in app.js; big .large-ctrl / touch
 // targets keep the controls usable with gloves.
 
-import { getDrill, formatDuration, targetLabel } from "./drills.js";
+import { formatDuration, targetLabel } from "./drills.js";
+import { getPrefs } from "./prefs.js";
 import { drillDiagram } from "./diagram.js";
 import { getState } from "./session.js";
-import { CUE } from "./feedback.js";
-import { getVoiceStatus } from "./voice.js";
+import { CUE, isAppleMobile } from "./feedback.js";
+import { getVoiceStatus, isVoiceEnabled } from "./voice.js";
 
 function tag(label) {
   return `<span class="tag tag--orange">${label}</span>`;
@@ -26,7 +27,7 @@ export function renderVoiceInner() {
     return `<p class="voice-note"><span class="coach-glyph" aria-hidden="true">${CUE.unavailable.glyph}</span> Voice control isn’t available in this browser — the touch controls below always work.</p>`;
   }
   const on = v.enabled;
-  const statusWord = on ? (v.listening ? "Listening…" : "On") : "Off";
+  const statusWord = on ? (v.needsTap ? "Paused" : v.listening ? "Listening…" : "On") : "Off";
   const heard = v.lastCommand
     ? `<span class="voice-ran">✓ Ran: <b>${v.lastCommand}</b></span>`
     : v.lastHeard
@@ -41,7 +42,22 @@ export function renderVoiceInner() {
       </button>
     </div>
     <p class="voice-cmds">Say: ${v.commands.map((c) => `<b>${c.label}</b>`).join(" · ")}</p>
-    ${on ? `<p class="voice-heard">${heard}</p>` : ""}
+    ${on && !v.needsTap ? `<p class="voice-heard">${heard}</p>` : ""}
+    ${
+      on && v.needsTap
+        ? `<button type="button" class="btn btn--primary voice-resume" data-action="resume-voice">🎙 Tap to keep listening</button>
+           <p class="voice-note">Your phone stopped the microphone. One tap turns it back on.</p>`
+        : ""
+    }
+    ${
+      on && v.appleMobile
+        ? `<p class="voice-note"><span class="coach-glyph" aria-hidden="true">ⓘ</span> ${
+            v.tipsOnScreenOnly
+              ? "This iPhone won’t restart the mic after the coach speaks, so tips now show on screen instead of being spoken while voice is on."
+              : "On iPhone the mic pauses for a moment while the coach speaks, then listens again."
+          }</p>`
+        : ""
+    }
     ${
       v.error === "not-allowed" || v.error === "service-not-allowed"
         ? `<p class="voice-err"><span class="coach-glyph" aria-hidden="true">${CUE.unavailable.glyph}</span> Microphone access was blocked — touch controls still work.</p>`
@@ -71,6 +87,22 @@ function audioControl(st) {
       <span class="coach-glyph" aria-hidden="true">${on ? "♪" : CUE.unavailable.glyph}</span>
       <span>Audio prompts: <b>${on ? "On" : "Muted"}</b></span>
     </button>`;
+}
+
+// Ready screen only: a "Test audio" tap plays a sample prompt (and, on iPhone,
+// unlocks speech), plus a hint about the iPhone Silent switch.
+function audioTest(st) {
+  if (!st.audioSupported || !st.audioOn) return "";
+  return `
+    <button type="button" class="coach-audio coach-audio--test" data-action="test-audio">
+      <span class="coach-glyph" aria-hidden="true">▶</span><span>Test audio</span>
+    </button>`;
+}
+
+function iphoneAudioHint(st) {
+  return st.audioSupported && st.audioOn && isAppleMobile()
+    ? `<p class="audio-pref__note"><b>On iPhone:</b> if you don’t hear the test, turn off Silent mode and turn the volume up.</p>`
+    : "";
 }
 
 // The live coaching panel body. Rendered inline in the active view and swapped
@@ -115,6 +147,11 @@ function confirmDialog(detail) {
     <div class="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title">
       <h2 id="confirm-title">End workout early?</h2>
       <p>${detail}</p>
+      ${
+        isVoiceEnabled()
+          ? `<p class="confirm-voice"><span aria-hidden="true">🎙</span> Say <b>“Yes”</b> to end, or <b>“Keep going”</b>.</p>`
+          : ""
+      }
       <div class="confirm-actions">
         <button type="button" class="btn btn--secondary" data-action="keep-going">Keep going</button>
         <button type="button" class="btn btn--danger" data-action="confirm-end">End workout</button>
@@ -149,13 +186,15 @@ function ready(st) {
       ${demoToggle(st)}
 
       <div class="audio-pref">
-        ${audioControl(st)}
+        <div class="audio-pref__row">${audioControl(st)}${audioTest(st)}</div>
+        ${iphoneAudioHint(st)}
         <p class="audio-pref__note">Spoken heads-up and “ten seconds left” prompts play during each drill. Visual cues always show; pause silences prompts and you can mute anytime.</p>
       </div>
 
       ${renderVoice()}
 
       <button type="button" class="btn btn--primary large-start" data-action="start-countdown">Start 3-Second Touch Countdown</button>
+      <button type="button" class="btn btn--secondary skip-drill-ready" data-action="skip-drill">${skipLabel(st)}</button>
     </section>`;
 }
 
@@ -175,6 +214,7 @@ function countdown(st) {
       <div class="countdown-actions">
         <button type="button" class="large-ctrl" data-action="toggle-pause">${st.paused ? "▶ Resume" : "Ⅱ Pause"}</button>
         <button type="button" class="large-ctrl secondary" data-action="start-now">Start now</button>
+        <button type="button" class="large-ctrl secondary" data-action="skip-drill">${skipLabel(st)}</button>
       </div>
       ${renderVoice()}
       ${st.confirmOpen ? confirmDialog("The countdown is paused. The summary will preserve the current drill as not started.") : ""}
@@ -213,6 +253,7 @@ function active(st) {
       <div class="active-controls">
         <button type="button" class="large-ctrl" data-action="toggle-pause"><b aria-hidden="true">${st.paused ? "▶" : "Ⅱ"}</b><span>${st.paused ? "Resume" : "Pause"}</span></button>
         <button type="button" class="large-ctrl primary" data-action="complete-drill"><b aria-hidden="true">✓</b><span>Complete Drill</span></button>
+        <button type="button" class="large-ctrl skip-ctrl" data-action="skip-drill"><b aria-hidden="true">⏭</b><span>${skipLabel(st)}</span></button>
       </div>
 
       ${renderVoice()}
@@ -225,7 +266,8 @@ function active(st) {
 
 function rest(st) {
   const n = st.workout.length;
-  const next = getDrill(st.workout[st.index + 1]);
+  const next = st.drills[st.index + 1];
+  const autoNext = getPrefs().autoNext;
   const nextGoal =
     next.measurement === "repetitions" ? targetLabel(next) : "complete the full interval";
   return `
@@ -234,7 +276,9 @@ function rest(st) {
       ${tag(`DRILL ${st.index + 1} OF ${n} COMPLETE`)}
       <h1>Rest</h1>
       <div class="rest-timer" data-bind="rest-remaining" role="timer" aria-live="off">${formatDuration(st.restRemaining)}</div>
-      <p>${st.paused ? "Rest paused · the next drill will not start yet." : "Rest ends on the next drill’s Ready screen."}</p>
+      <p>${st.paused ? "Rest paused · the next drill will not start yet." : autoNext
+        ? "When rest ends, a three-second countdown starts the next drill."
+        : "When rest ends, the next drill waits on its Ready screen."}</p>
 
       <section class="next-drill">
         <span>NEXT · DRILL ${st.index + 2} OF ${n}</span>
@@ -247,7 +291,7 @@ function rest(st) {
 
       <div class="rest-actions">
         <button type="button" class="large-ctrl dark" data-action="toggle-pause">${st.paused ? "Resume Rest" : "Pause Rest"}</button>
-        <button type="button" class="large-ctrl" data-action="skip-rest">Skip Rest · Ready Next Drill</button>
+        <button type="button" class="large-ctrl" data-action="skip-rest">Skip Rest · Start Next Drill</button>
         <button type="button" class="end-rest" data-action="end-confirm">End workout early</button>
       </div>
 
@@ -263,22 +307,22 @@ function summary(st) {
   const n = st.workout.length;
   const early = st.endedEarly;
   const completed = st.completedCount;
+  const skipped = st.skippedCount;
+  const STATUS = {
+    completed: ["✓", "Completed", "is-done"],
+    skipped: ["⏭", "Skipped", "is-skipped"],
+    partial: ["◐", "Partially completed", "is-partial"],
+    "not-started": ["○", "Not started", ""],
+  };
 
   const rows = st.workout
     .map((name, i) => {
-      const d = getDrill(name);
-      const done = i < completed;
-      const partial = st.partial && i === completed;
-      const statusIcon = done ? "✓" : partial ? "◐" : "○";
-      const statusText = done
-        ? "Completed"
-        : partial
-        ? "Partially completed"
-        : "Not started";
+      const d = st.drills[i];
+      const [statusIcon, statusText, statusClass] = STATUS[st.statuses[i]] || STATUS["not-started"];
       const goal =
         d.measurement === "repetitions" ? targetLabel(d) : "Timed technique goal";
       return `
-      <li class="summary-drill ${done ? "is-done" : partial ? "is-partial" : ""}">
+      <li class="summary-drill ${statusClass}">
         <span class="summary-status" aria-hidden="true">${statusIcon}</span>
         <div>
           <b>${name}</b>
@@ -292,11 +336,13 @@ function summary(st) {
     <section class="view view--session session-summary">
       <div class="summary-hero">
         <div class="trophy" aria-hidden="true">${early ? "◷" : "★"}</div>
-        ${tag(early ? "WORKOUT ENDED EARLY" : "WORKOUT COMPLETE")}
-        <h1>${early ? "Good work <em>showing up.</em>" : "Workout <em>complete.</em>"}</h1>
+        ${tag(early ? "WORKOUT ENDED EARLY" : skipped ? "WORKOUT FINISHED" : "WORKOUT COMPLETE")}
+        <h1>${early ? "Good work <em>showing up.</em>" : skipped ? "Workout <em>finished.</em>" : "Workout <em>complete.</em>"}</h1>
         <p>${
           early
             ? "This summary includes only the training and rest time completed before you stopped."
+            : skipped
+            ? `You reached the end of the workout. ${skipped} ${skipped === 1 ? "drill was" : "drills were"} skipped and ${skipped === 1 ? "isn’t" : "aren’t"} counted as completed.`
             : "You completed every selected drill in the planned order."
         }</p>
       </div>
@@ -305,7 +351,11 @@ function summary(st) {
         <div class="metric">
           <small>COMPLETED DRILLS</small>
           <b>${completed} of ${n}</b>
-          <span>${st.partial ? "1 partially completed" : early ? "Stopped before the next drill" : "Full workout"}</span>
+          <span>${[
+            skipped ? `${skipped} skipped` : "",
+            st.partial ? "1 partially completed" : "",
+            !skipped && !st.partial ? (early ? "Stopped before the next drill" : "Full workout") : "",
+          ].filter(Boolean).join(" · ")}</span>
         </div>
         <div class="metric">
           <small>ELAPSED ACTIVE TIME</small>
@@ -332,6 +382,11 @@ function summary(st) {
 }
 
 // --- Shared bits ---------------------------------------------------------
+
+// "Skip Drill" on the last drill finishes the workout, so say so.
+function skipLabel(st) {
+  return st.index >= st.workout.length - 1 ? "Skip & Finish" : "Skip Drill";
+}
 
 function demoToggle(st) {
   return `
