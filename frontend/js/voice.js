@@ -26,6 +26,7 @@
 
 import {
   recentCoachSpeech,
+  coachSpeakingNow,
   isAppleMobile,
   setSpeechSuppressed,
   setSpeechHooks,
@@ -217,7 +218,15 @@ function tryCommand(alts, { live }) {
   // Check each alternative the engine offers and take the first that is a
   // command with an acceptable confidence.
   for (const { text: raw, confidence } of alts) {
-    const { text, overlap } = stripCoachSpeech(raw);
+    let { text, overlap } = stripCoachSpeech(raw);
+    // Prompts like "Workout paused. Say resume…" contain the very word the
+    // athlete is asked to say. A reply of one or two words once the coach has
+    // stopped talking is the athlete, not an echo (an echo of the coach comes
+    // through as a longer run of her words), so check the raw reply too.
+    if (!parse(text) && !coachSpeakingNow() && words(raw).length <= 2 && parse(raw)) {
+      text = words(raw).join(" ");
+      overlap = false;
+    }
     const c = parse(text);
     if (!c) continue;
     const short = words(text).length <= 3;

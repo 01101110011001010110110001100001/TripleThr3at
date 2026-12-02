@@ -2096,3 +2096,147 @@ h3 { color: var(--navy); }
   pointer-events: none;
 }
 @media (min-width: 768px) { .speech-debug { left: auto; width: 420px; bottom: 12px; } }
+
+/* =====================================================================
+   Pause & End takeovers — visible from across the room
+   ===================================================================== */
+
+/* The session view flashes green on resume. (No filter/transform on the
+   view itself: that would trap the fixed full-screen takeovers inside it.) */
+.view--session.is-resumed { animation: resumed-flash 1.4s ease-out; border-radius: var(--radius); }
+@keyframes resumed-flash {
+  0% { box-shadow: 0 0 0 0 #1f9d55cc, inset 0 0 0 9999px #1f9d5522; }
+  100% { box-shadow: 0 0 0 28px #1f9d5500, inset 0 0 0 9999px #1f9d5500; }
+}
+
+/* PAUSED: full-screen caution takeover */
+.paused-takeover {
+  position: fixed;
+  inset: 0;
+  z-index: 45; /* above the dock (20) and drawer (30) */
+  display: grid;
+  place-items: center;
+  padding: calc(24px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));
+  color: var(--navy);
+  background:
+    repeating-linear-gradient(-45deg, #0000 0 34px, #071b3514 34px 68px),
+    radial-gradient(circle at 50% 40%, #ffc25e 0%, var(--orange) 55%, #f08a00 100%);
+  background-size: 96px 96px, 100% 100%;
+  animation: caution-slide 2.4s linear infinite;
+  overflow-y: auto;
+}
+@keyframes caution-slide { to { background-position: 96px 0, 0 0; } }
+.paused-takeover__inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 14px;
+  width: min(560px, 100%);
+}
+.paused-glyph {
+  display: flex;
+  gap: clamp(14px, 4vw, 26px);
+  animation: paused-pulse 1.6s ease-in-out infinite;
+}
+.paused-glyph span {
+  display: block;
+  width: clamp(30px, 9vw, 54px);
+  height: clamp(96px, 26vw, 160px);
+  border-radius: 10px;
+  background: var(--navy);
+}
+@keyframes paused-pulse { 50% { transform: scale(0.9); opacity: 0.75; } }
+.paused-kicker {
+  margin: 6px 0 0;
+  font: 700 clamp(0.8rem, 3vw, 1rem) var(--font-mono);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+.paused-takeover .paused-title {
+  margin: 0;
+  font: 700 clamp(4rem, 20vw, 9rem)/0.9 var(--font-display);
+  letter-spacing: -0.04em;
+  text-transform: uppercase;
+  color: var(--navy);
+}
+.paused-detail { margin: 0; font-size: clamp(1.05rem, 4.2vw, 1.35rem); line-height: 1.45; max-width: 30ch; }
+.paused-resume {
+  margin-top: 10px;
+  width: min(420px, 100%);
+  min-height: 88px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--navy);
+  color: #fff;
+  font: 800 clamp(1.5rem, 6vw, 2rem) var(--font-display);
+  cursor: pointer;
+  box-shadow: 0 0 0 0 #071b3566;
+  animation: resume-ring 1.8s ease-out infinite;
+}
+.paused-resume span { margin-right: 8px; }
+.paused-resume:hover { background: #0c294c; }
+.paused-resume:focus-visible { outline: 4px solid #fff; outline-offset: 4px; }
+@keyframes resume-ring {
+  0% { box-shadow: 0 0 0 0 #071b3566; }
+  100% { box-shadow: 0 0 0 26px #071b3500; }
+}
+.paused-voice { margin: 0; font-size: 1.05rem; font-weight: 700; }
+.paused-end {
+  min-height: 52px;
+  padding: 10px 26px;
+  border: 2px solid var(--navy);
+  border-radius: 999px;
+  background: #fff8ec;
+  color: var(--navy);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+.paused-end:hover { background: #fff; }
+
+/* END WORKOUT?: full-screen red takeover with big choices */
+.confirm-backdrop {
+  z-index: 46;
+  background: radial-gradient(circle at 50% 40%, #b33a3af2 0%, #6e1f1ff7 70%, #4a1212fa 100%);
+}
+.confirm-dialog {
+  z-index: 47;
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  padding: clamp(22px, 5vw, 36px);
+  text-align: center;
+  border-top: 10px solid var(--danger);
+  animation: confirm-pop 0.25s ease-out;
+}
+@keyframes confirm-pop { from { transform: translate(-50%, -46%) scale(0.96); opacity: 0; } }
+.confirm-glyph {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  margin: 0 auto 12px;
+  border-radius: 50%;
+  background: #fdeaea;
+  color: var(--danger);
+  font-size: 30px;
+  animation: paused-pulse 1.6s ease-in-out infinite;
+}
+.confirm-dialog h2 { font: 700 clamp(2rem, 8vw, 3rem)/1 var(--font-display); letter-spacing: -0.03em; margin: 0 0 12px; }
+.confirm-dialog p { font-size: 1.02rem; }
+.confirm-voice { font-size: 1.15rem !important; font-weight: 700; color: var(--blue-strong) !important; }
+.confirm-actions { justify-content: center; }
+.confirm-actions .btn { flex: 1 1 200px; min-height: 64px; font-size: 1.1rem; }
+
+/* No movement for reduced-motion users (OS setting or the app preference). */
+@media (prefers-reduced-motion: reduce) {
+  .paused-takeover, .paused-glyph, .paused-resume, .confirm-glyph, .confirm-dialog,
+  .view--session.is-resumed { animation: none; }
+}
+html.pref-reduced-motion .paused-takeover,
+html.pref-reduced-motion .paused-glyph,
+html.pref-reduced-motion .paused-resume,
+html.pref-reduced-motion .confirm-glyph,
+html.pref-reduced-motion .confirm-dialog,
+html.pref-reduced-motion .view--session.is-resumed { animation: none; }

@@ -85,6 +85,14 @@ drill runs a phase cycle:
   confirms first).
 - **Pause-aware timers:** paused time and time spent in the end-workout dialog are
   excluded from your elapsed totals.
+- **Hard to miss from across the room:** pausing turns the whole screen orange
+  with a huge **PAUSED**, the time left, and a giant **Resume** button, and the
+  coach says *"Workout paused. Say resume, or tap Resume, to keep going."* — then
+  reminds you every 30 seconds (up to 4 times) if nobody responds. **End
+  workout** turns the screen red, asks *"Do you want to end your workout? Say yes
+  to end, or keep going"*, and accepts **Yes** / **Keep going** by voice or touch.
+  Resuming says *"Resuming"* and flashes the screen green. Reduced motion turns
+  the animations off.
 - **Live coaching:** heads-up / posture reminders and a "ten seconds left"
   prompt. Every cue uses an **icon + words** (never colour alone). **Audio
   prompts** can be muted, and pausing silences them.

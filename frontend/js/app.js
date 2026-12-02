@@ -104,6 +104,10 @@ function render(route, param) {
   const { html, title } = renderView(known ? route : "notfound", param);
   viewEl.innerHTML = html;
   refreshDatabasePanel(viewEl);
+  // A takeover (PAUSED screen / End dialog) puts focus on its main button so
+  // keyboard and screen-reader users land on it.
+  const autofocus = viewEl.querySelector("[data-autofocus]");
+  if (autofocus) autofocus.focus({ preventScroll: true });
   document.title = `${title} — StickSmart`;
   setActiveNav(known ? route : "");
 }
@@ -423,6 +427,12 @@ viewEl.addEventListener("click", (e) => {
       startNow();
       break;
     case "toggle-pause":
+      // On resume, put focus back on the in-page Pause button (the takeover's
+      // Resume button disappears); on pause the takeover focuses itself.
+      if (getSessionState().paused) {
+        pendingFocus =
+          '.active-controls [data-action="toggle-pause"], .countdown-actions [data-action="toggle-pause"], .rest-actions [data-action="toggle-pause"]';
+      }
       togglePause();
       break;
     case "complete-drill":

@@ -48,6 +48,19 @@ const REMINDER_FIRST = 20; // first reminder after 20s of active time
 const REMINDER_GAP = 45; // minimum active-seconds between reminders
 const PROMPT_TTL = 8; // real seconds a tip stays on screen (longer while still being spoken)
 const MIN_TIP_SPACING = 8; // real seconds between the start of one tip and the next
+
+// Pause / End-dialog announcements (so someone across the room notices an
+// accidental pause). Spoken once when it happens, then a reminder every
+// STILL_WAITING_EVERY real seconds, a few times at most.
+const STILL_WAITING_EVERY = 30;
+const MAX_PAUSE_REMINDERS = 4;
+const MAX_CONFIRM_REMINDERS = 2;
+const SAY_PAUSED = "Workout paused. Say resume, or tap Resume, to keep going.";
+const SAY_STILL_PAUSED = "Your workout is still paused. Say resume to keep going.";
+const SAY_RESUMED = "Resuming.";
+const SAY_CONFIRM = "Do you want to end your workout? Say yes to end, or keep going to continue.";
+const SAY_STILL_CONFIRM = "Still waiting. Say yes to end your workout, or keep going.";
+const SAY_KEEP_GOING = "Okay, keep going.";
 const TEN_AT = 10; // "ten seconds left" threshold
 const REMINDER_LOCKOUT = 15; // no reminders inside the final seconds
 
@@ -84,6 +97,9 @@ const s = {
   nextReminderAt: REMINDER_FIRST, // active-elapsed threshold for the next reminder
   tenFired: false, // ten-seconds-left prompt fired for this drill
   ticksSincePrompt: MIN_TIP_SPACING, // real seconds since the last prompt appeared
+  waitingTicks: 0, // real seconds spent paused / in the End dialog
+  waitingReminders: 0, // "still paused" reminders spoken for this wait
+  resumedAt: 0, // when the athlete last resumed (brief "go" flash on screen)
   audioOn: audioEnabled(), // spoken prompts on (and supported)
   audioSupported: speechSupported(),
 };
@@ -171,7 +187,12 @@ function currentDrill() {
 }
 
 function tick() {
-  if (!running()) return; // pause-aware: no time accrues while paused/confirming
+  if (!running()) {
+    // Pause-aware: no time accrues while paused / confirming. But if nobody
+    // reacts, remind them out loud every so often.
+    stillWaitingReminder();
+    return;
+  }
 
   if (s.phase === "countdown") {
     s.countdown -= 1;
@@ -414,15 +435,37 @@ export function startNow() {
   notify("phase");
 }
 
+// While paused or in the End dialog, re-announce every STILL_WAITING_EVERY
+// seconds (a few times) so an accidental pause doesn't go unnoticed.
+function stillWaitingReminder() {
+  if (!s.activeRun || (!s.paused && !s.confirmOpen)) return;
+  s.waitingTicks += 1;
+  const max = s.confirmOpen ? MAX_CONFIRM_REMINDERS : MAX_PAUSE_REMINDERS;
+  if (s.waitingTicks % STILL_WAITING_EVERY === 0 && s.waitingReminders < max) {
+    s.waitingReminders += 1;
+    speak(s.confirmOpen ? SAY_STILL_CONFIRM : SAY_STILL_PAUSED, { priority: PRIORITY.key });
+  }
+}
+
+function startWaiting() {
+  s.waitingTicks = 0;
+  s.waitingReminders = 0;
+}
+
 export function togglePause() {
-    if (!s.activeRun || s.confirmOpen) return;
-    s.paused = !s.paused;
-
-    syncSession(s.paused ? "pause" : "resume");
-
-    if (s.paused) cancelSpeech();
-
-    notify("phase");
+  if (!s.activeRun || s.confirmOpen) return;
+  s.paused = !s.paused;
+  syncSession(s.paused ? "pause" : "resume");
+  if (s.paused) {
+    cancelSpeech(); // stop any tip mid-sentence…
+    startWaiting();
+    speak(SAY_PAUSED, { priority: PRIORITY.key }); // …and say clearly that we're paused
+  } else {
+    s.resumedAt = Date.now();
+    s.prompt = null;
+    speak(SAY_RESUMED, { priority: PRIORITY.key });
+  }
+  notify("phase");
 }
 
 // Mute / unmute spoken prompts (visual cues always remain). Persists.
@@ -479,12 +522,21 @@ export function skipRest() {
 export function openEndConfirm() {
   s.confirmOpen = true;
   if (!s.paused) syncSession("pause");
+  cancelSpeech();
+  startWaiting();
+  speak(SAY_CONFIRM, { priority: PRIORITY.key });
   notify("phase");
 }
 
 export function keepGoing() {
   s.confirmOpen = false;
-  if (!s.paused) syncSession("resume");
+  if (s.paused) {
+    startWaiting(); // back to the paused screen: restart its reminders
+  } else {
+    syncSession("resume");
+    s.resumedAt = Date.now();
+    speak(SAY_KEEP_GOING, { priority: PRIORITY.key });
+  }
   notify("phase");
 }
 

@@ -140,11 +140,34 @@ export function coachAnnouncement(st) {
   return st.prompt ? `${st.prompt.label}. ${st.prompt.text}` : "";
 }
 
-// Finish-early confirmation dialog (shared by countdown / active / rest).
+// Full-screen "PAUSED" takeover (active / countdown / rest). Built to be seen
+// from across the room: colour change, huge type, giant Resume target. The
+// voice announcement ("Workout paused…") is spoken by session.js.
+function pausedOverlay(st, { title, detail }) {
+  if (!st.paused || st.confirmOpen) return "";
+  return `
+    <div class="paused-takeover" role="alertdialog" aria-modal="true" aria-labelledby="paused-title" aria-describedby="paused-detail">
+      <div class="paused-takeover__inner">
+        <div class="paused-glyph" aria-hidden="true"><span></span><span></span></div>
+        <p class="paused-kicker">Timer stopped</p>
+        <h2 id="paused-title" class="paused-title">${title}</h2>
+        <p id="paused-detail" class="paused-detail">${detail}</p>
+        <button type="button" class="paused-resume" data-action="toggle-pause" data-autofocus>
+          <span aria-hidden="true">▶</span> Resume
+        </button>
+        ${isVoiceEnabled() ? `<p class="paused-voice"><span aria-hidden="true">🎙</span> Or say <b>“Resume”</b></p>` : ""}
+        <button type="button" class="paused-end" data-action="end-confirm">End workout</button>
+      </div>
+    </div>`;
+}
+
+// Finish-early confirmation (shared by countdown / active / rest): a
+// full-screen takeover too, spoken aloud by session.js.
 function confirmDialog(detail) {
   return `
     <div class="confirm-backdrop" data-action="keep-going"></div>
     <div class="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title">
+      <div class="confirm-glyph" aria-hidden="true">■</div>
       <h2 id="confirm-title">End workout early?</h2>
       <p>${detail}</p>
       ${
@@ -153,8 +176,8 @@ function confirmDialog(detail) {
           : ""
       }
       <div class="confirm-actions">
-        <button type="button" class="btn btn--secondary" data-action="keep-going">Keep going</button>
-        <button type="button" class="btn btn--danger" data-action="confirm-end">End workout</button>
+        <button type="button" class="btn btn--secondary" data-action="keep-going" data-autofocus>Keep going</button>
+        <button type="button" class="btn btn--danger" data-action="confirm-end">Yes, end workout</button>
       </div>
     </div>`;
 }
@@ -203,7 +226,7 @@ function ready(st) {
 function countdown(st) {
   const n = st.workout.length;
   return `
-    <section class="view view--session session-countdown">
+    <section class="view view--session session-countdown ${sessionStateClass(st)}">
       <div class="session-top">
         ${tag(`DRILL ${st.index + 1} OF ${n} · ${st.drill.name.toUpperCase()}`)}
         <button type="button" class="end-workout" data-action="end-confirm">End Workout</button>
@@ -217,6 +240,7 @@ function countdown(st) {
         <button type="button" class="large-ctrl secondary" data-action="skip-drill">${skipLabel(st)}</button>
       </div>
       ${renderVoice()}
+      ${pausedOverlay(st, { title: "Paused", detail: `Countdown stopped before <b>${st.drill.name}</b>.` })}
       ${st.confirmOpen ? confirmDialog("The countdown is paused. The summary will preserve the current drill as not started.") : ""}
     </section>`;
 }
@@ -227,7 +251,7 @@ function active(st) {
   const d = st.drill;
   const n = st.workout.length;
   return `
-    <section class="view view--session session-active">
+    <section class="view view--session session-active ${sessionStateClass(st)}">
       <div class="session-top">
         ${tag(`DRILL ${st.index + 1} OF ${n} · TIMER ONLY`)}
         <button type="button" class="end-workout" data-action="end-confirm">End Workout</button>
@@ -248,7 +272,7 @@ function active(st) {
       <div class="coach" data-bind="coach" aria-live="off">${renderCoach(st)}</div>
       <span class="sr-only" data-bind="coach-sr" role="status" aria-live="assertive">${coachAnnouncement(st)}</span>
 
-      ${st.paused ? `<div class="pause-banner">Workout paused · elapsed active time and audio prompts are stopped</div>` : ""}
+      ${pausedOverlay(st, { title: "Paused", detail: `<b>${d.name}</b> · <b>${formatDuration(st.activeRemaining)}</b> left. Elapsed time isn’t counting.` })}
 
       <div class="active-controls">
         <button type="button" class="large-ctrl" data-action="toggle-pause"><b aria-hidden="true">${st.paused ? "▶" : "Ⅱ"}</b><span>${st.paused ? "Resume" : "Pause"}</span></button>
@@ -271,7 +295,7 @@ function rest(st) {
   const nextGoal =
     next.measurement === "repetitions" ? targetLabel(next) : "complete the full interval";
   return `
-    <section class="view view--session session-rest">
+    <section class="view view--session session-rest ${sessionStateClass(st)}">
       <div class="rest-icon" aria-hidden="true">◷</div>
       ${tag(`DRILL ${st.index + 1} OF ${n} COMPLETE`)}
       <h1>Rest</h1>
@@ -297,6 +321,7 @@ function rest(st) {
 
       ${renderVoice()}
 
+      ${pausedOverlay(st, { title: "Rest paused", detail: `<b>${formatDuration(st.restRemaining)}</b> of rest left. The next drill won’t start yet.` })}
       ${st.confirmOpen ? confirmDialog("The rest timer is paused. The next drill will not start while this dialog is open.") : ""}
     </section>`;
 }
@@ -382,6 +407,14 @@ function summary(st) {
 }
 
 // --- Shared bits ---------------------------------------------------------
+
+// is-paused / is-confirming tint the whole session view; is-resumed plays a
+// brief "go" flash for ~1.5 s after Resume / Keep going.
+function sessionStateClass(st) {
+  if (st.confirmOpen) return "is-confirming";
+  if (st.paused) return "is-paused";
+  return Date.now() - (st.resumedAt || 0) < 1500 ? "is-resumed" : "";
+}
 
 // "Skip Drill" on the last drill finishes the workout, so say so.
 function skipLabel(st) {
