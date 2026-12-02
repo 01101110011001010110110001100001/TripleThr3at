@@ -306,6 +306,7 @@ function training() {
       <h1 id="builder-title">Build today’s <em>workout.</em></h1>
       <p class="lead">A drill is one exercise. A workout is the ordered sequence of drills you will complete in one session.</p>
 
+      <section class="panel" id="database-workouts"></section>
       ${undoBanner("custom")}
 
       <div class="workout-builder">
@@ -636,6 +637,7 @@ function progressEmpty() {
       <p class="eyebrow">Progress <span aria-hidden="true">•</span> Saved on this device</p>
       <h1 id="progress-title">Your <em>progress.</em></h1>
       <p class="lead">Your saved workouts and recommendations appear here.</p>
+      <section class="panel" id="database-progress"></section>
 
       <div class="panel">
         <p class="section-label">GET STARTED</p>
@@ -685,6 +687,7 @@ function progress() {
       <p class="eyebrow">Progress <span aria-hidden="true">•</span> Saved on this device</p>
       <h1 id="progress-title">Your <em>progress.</em></h1>
       <p class="lead">Built from your saved guided sessions.${prog.streak > 1 ? ` <b>${prog.streak}-day streak.</b>` : ""}</p>
+      <section class="panel" id="database-progress"></section>
       <p>${pill("info", "Saved on this device")} Guest progress lives in this browser until accounts ship.</p>
 
       <section class="panel" aria-labelledby="latest-title">
@@ -780,6 +783,8 @@ function profile() {
             <li><b>As a guest (now):</b> workouts, preferences, and saved progress are kept <b>on this device</b> in your browser.</li>
             <li><b>With an account (a later update):</b> your data will sync and back up across devices.</li>
           </ul>
+          <button class="btn btn--secondary" data-action="reset-guest">Reset guest data</button>
+          <p class="muted">Local API mode also saves sessions and explicitly saved workouts in MySQL. Reset revokes database access; historical database rows are retained.</p>
           <p class="muted">Clearing your browser data removes guest progress. Account sign-in isn’t built yet, so there’s no sign-in button to click.</p>
         </div>
       </section>
