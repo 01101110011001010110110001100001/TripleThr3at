@@ -168,6 +168,11 @@ function noteEnded(text) {
   recent.push({ text, endedAt: now });
 }
 
+// Is the coach speaking (or about to) right now?
+export function coachSpeakingNow() {
+  return !!current || !!pending;
+}
+
 // Text the coach is saying, has queued, or said in the last few seconds.
 export function recentCoachSpeech() {
   const now = Date.now();

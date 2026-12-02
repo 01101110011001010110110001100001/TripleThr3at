@@ -130,3 +130,22 @@ speaking, finished, error, skipped and why) and to the microphone (listening,
 paused for the coach, restarted, errors). It stays on across reloads until you
 open the site with `?debug=off`. Take a screenshot of it after a drill to see
 exactly where speech or listening stops.
+
+## Pause and End: spoken + full-screen takeovers
+
+So an accidental pause is noticed from across the room:
+
+- **Pause** (touch or voice) shows a full-screen orange **PAUSED** takeover
+  (huge type, time left, giant Resume button; caution-stripe animation) and the
+  coach says *"Workout paused. Say resume, or tap Resume, to keep going."* If
+  nothing happens, *"Your workout is still paused…"* is repeated every 30 s, up
+  to 4 times. **Resume** says *"Resuming"* and flashes the view green.
+- **End workout** shows a full-screen red takeover and asks *"Do you want to end
+  your workout? Say yes to end, or keep going to continue."* (reminded every
+  30 s, up to 2 times). **Yes** ends it; **Keep going** / **No** returns.
+- Focus moves to the takeover's main button (Resume / Keep going) for keyboard
+  and screen-reader users. Reduced motion (OS or app setting) stops the
+  animations; the colours and text stay.
+- Because these prompts contain the command words themselves, a reply of one or
+  two words after the coach has stopped talking is always taken as the athlete;
+  the coach's own sentence echoing back through the mic is still ignored.
