@@ -2,8 +2,11 @@ const API = "http://127.0.0.1:8000";
 export const backendEnabled = ["localhost", "127.0.0.1"].includes(location.hostname);
 const TOKEN_KEY = "sticksmart.guest.token";
 
-// Sends requests to our Python backend
-export async function request(path, method = "GET", body = null) {
+// Sends requests to our Python backend.
+// If the server rejects our guest token (401) — e.g. the database was reset or
+// the token was revoked — make a fresh guest once and retry, instead of
+// showing "Database unavailable" forever.
+export async function request(path, method = "GET", body = null, retry = true) {
     if (!backendEnabled) throw new Error("Backend is only available in local development");
     const headers = {
         "Content-Type": "application/json"
@@ -22,6 +25,13 @@ export async function request(path, method = "GET", body = null) {
         body: body === null ? undefined : JSON.stringify(body)
     });
 
+    if (response.status === 401 && retry && token && !path.startsWith("/guests")) {
+        // Replace the token once; parallel requests wait for that same guest.
+        if (pendingGuest) await pendingGuest;
+        else if (localStorage.getItem(TOKEN_KEY) === token) await newGuest();
+        return request(path, method, body, false);
+    }
+
     if (!response.ok) {
         throw new Error(`${method} ${path}: ${response.status} ${await response.text()}`);
     }
@@ -29,17 +39,25 @@ export async function request(path, method = "GET", body = null) {
     return response.json();
 }
 
+// One guest creation at a time, shared by every request that needs it.
+let pendingGuest = null;
+
+function newGuest() {
+    if (!pendingGuest) {
+        localStorage.removeItem(TOKEN_KEY);
+        pendingGuest = request("/guests", "POST")
+            .then(guest => {
+                localStorage.setItem(TOKEN_KEY, guest.token);
+                return guest.token;
+            })
+            .finally(() => { pendingGuest = null; });
+    }
+    return pendingGuest;
+}
+
 // Creates a guest if one doesn't already exist
 export async function getGuest() {
-    let token = localStorage.getItem(TOKEN_KEY);
-
-    if (!token) {
-        const guest = await request("/guests", "POST");
-        token = guest.token;
-        localStorage.setItem(TOKEN_KEY, token);
-    }
-
-    return token;
+    return localStorage.getItem(TOKEN_KEY) || newGuest();
 }
 
 export async function getDrills() {
@@ -79,7 +97,12 @@ export async function getSummary(period = "week") {
 
 export async function resetGuest() {
     if (localStorage.getItem(TOKEN_KEY)) {
-        await request("/guests/current", "DELETE");
+        try {
+            await request("/guests/current", "DELETE");
+        } catch (error) {
+            // A token the server no longer knows is already "revoked".
+            if (!/: 401 /.test(error.message)) throw error;
+        }
         localStorage.removeItem(TOKEN_KEY);
     }
 }

@@ -1,6 +1,6 @@
 import { backendEnabled, getGuest, request, getDrills, getHistory, getSummary, resetGuest } from "./api.js";
-import { getCustom, replaceCustom } from "./workout.js";
-import { getDrill } from "./drills.js";
+import { getCustom, getConfig, replaceCustom } from "./workout.js";
+import { getDrill, configureDrill } from "./drills.js";
 import { clearHistory } from "./history.js";
 import { resetPrefs } from "./prefs.js";
 
@@ -30,8 +30,9 @@ async function saveCustom(id = null, title = "Custom Workout") {
   if (!names.length) throw new Error("Add at least one drill first.");
   await getGuest();
   const drills = await getDrills();
+  const config = getConfig("custom");
   const steps = names.map(name => {
-    const local = getDrill(name);
+    const local = configureDrill(getDrill(name), config[name]); // durations chosen on Review
     const drill = drills.find(d => d.name === local?.name);
     if (!drill) throw new Error("Unknown drill: " + name);
     return { drill_id: drill.drill_id, target_seconds: local.activeSeconds };
