@@ -5,6 +5,7 @@
 // review (#/review), plus delegated interactivity for the workout builder
 // (add / remove / reorder / review) driven by data-action attributes.
 
+import { refreshDatabasePanel, resetGuestData } from "./databaseviews.js";
 import { renderView } from "./views.js";
 import { renderCoach, coachAnnouncement, renderVoiceInner } from "./sessionviews.js";
 import { formatDuration } from "./drills.js";
@@ -102,6 +103,7 @@ function render(route, param) {
   const known = ROUTES.includes(route);
   const { html, title } = renderView(known ? route : "notfound", param);
   viewEl.innerHTML = html;
+  refreshDatabasePanel(viewEl);
   document.title = `${title} — StickSmart`;
   setActiveNav(known ? route : "");
 }
@@ -482,6 +484,10 @@ viewEl.addEventListener("click", (e) => {
       toggleAudio();
       pendingFocus = '.switch[data-action="toggle-audio-pref"]';
       rerenderInPlace();
+      break;
+
+    case "reset-guest":
+      resetGuestData(trigger);
       break;
 
     case "reset-prefs":

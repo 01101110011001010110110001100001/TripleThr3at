@@ -228,6 +228,17 @@ export function reorderActive(from, to) {
   notify();
 }
 
+// Replace the custom list without changing the preset (loading a workout
+// saved in the database).
+export function replaceCustom(names) {
+  state.custom = [...names];
+  state.original.custom = [...names];
+  state.removed = null;
+  state.source = "custom";
+  save();
+  notify();
+}
+
 // --- Per-drill settings (review screen) ------------------------------------
 
 // Change one setting for a drill in the reviewed list. Values are validated
