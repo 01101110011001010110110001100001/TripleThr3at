@@ -2,6 +2,10 @@
 #include "training_zone.hpp"
 
 #include <opencv2/imgproc.hpp>
+// OpenCV 5 moved pointPolygonTest, contourArea and isContourConvex to geometry.
+#if __has_include(<opencv2/geometry.hpp>)
+#include <opencv2/geometry.hpp>
+#endif
 #include <algorithm>
 #include <cmath>
 #include <string>

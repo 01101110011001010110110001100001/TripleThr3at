@@ -70,7 +70,11 @@ export const TEN_SECONDS_CUE = makeCue("time", "Ten seconds left — strong fini
 
 // Per-drill reminder rotation: heads-up, the drill's own technique cue, posture.
 // Time-based reminders only — honestly framed as reminders, not measurements.
-export function reminderRotation(drill) {
+// With camera tracking the coach speaks only about what the camera measured
+// (v1: head-down), so a timed tip in the same voice would pass for tracking.
+// The camera rotation is empty; the drill's tip stays on screen, unspoken.
+export function reminderRotation(drill, { camera = false } = {}) {
+  if (camera) return [];
   return [
     makeCue("heads_up", "Eyes up — look forward, not down at the puck."),
     makeCue("reminder", (drill && drill.cue) || "Keep your technique clean and controlled."),

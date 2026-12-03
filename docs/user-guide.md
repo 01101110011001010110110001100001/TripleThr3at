@@ -12,13 +12,10 @@ heads-up reminders, and saved progress — no account required.
 
 ## 1. Getting started
 
-No install, no account. Open the app in a browser:
-
-```bash
-python3 -m http.server 8080 --directory frontend
-```
-
-Then open <http://localhost:8080>. You start as a **Guest** — browse, build, and
+No account needed. Start the app as the [README](../README.md#run-it-on-your-machine-mac-windows-linux)
+says (`docker compose up --build`, for everything including camera tracking), or
+serve just the browser app with `python3 scripts/serve_frontend.py`. Then open
+<http://localhost:8080>. You start as a **Guest** — browse, build, and
 train right away. Everything you save (workouts, preferences, progress) is kept
 **in that browser, on that device**.
 
@@ -104,8 +101,8 @@ drill runs a phase cycle:
   off by default, exposes only those commands, and "End" opens a confirmation so
   a mishear can't end your session. Browsers without speech recognition simply
   don't show it — touch always works.
-- **Demo speed** (on by default) runs timers ~15× so you can review the flow
-  quickly; turn it off on the Ready screen for real-time training.
+- **Demo speed** (off by default) runs timers ~15× so you can review the flow
+  quickly; tick it on the Ready screen. Training is real-time otherwise.
 
 At the end, the **Summary** shows each drill as Completed, Skipped, Partially
 completed or Not started, the drills-completed count (with how many were

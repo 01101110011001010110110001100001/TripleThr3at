@@ -20,7 +20,8 @@ fi
 
 if command -v lsof >/dev/null 2>&1; then
   for port in $API_PORT $APP_PORT; do
-    if lsof -ti ":$port" >/dev/null 2>&1; then
+    # Only a server listening there: a browser's leftover connection to the port doesn't count.
+    if lsof -ti "TCP:$port" -sTCP:LISTEN >/dev/null 2>&1; then
       echo "✗ Port $port is already in use. Stop whatever is running there (lsof -i :$port) and try again." >&2
       exit 1
     fi
@@ -74,6 +75,11 @@ else
   echo "⚠ The API is not healthy (HTTP ${health:-no answer}). The app still works, but nothing is saved to MySQL."
   echo "  Check MySQL is running and run ./scripts/setup-db.sh."
 fi
+tracking="$(curl -s "http://127.0.0.1:$API_PORT/tracking/status" || true)"
+case "$tracking" in
+  *'"available":true'*) echo "✓ Camera tracking ready." ;;
+  *) echo "• Camera tracking off (timer-only mode). To turn it on, see backend/README.md → Camera Tracking." ;;
+esac
 echo "✓ Open http://localhost:$APP_PORT   (Ctrl-C to stop)"
 if command -v open >/dev/null 2>&1; then open "http://localhost:$APP_PORT" || true; fi
 

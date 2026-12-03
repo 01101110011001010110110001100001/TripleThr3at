@@ -774,12 +774,18 @@ void VisionEngine::updateHeadTracking(
 
     lastHeadFrame_ = now;
 
-    // Require reliable lighting and facial measurements
+    // The audio signal is for this frame only
+    head.audioWarning = false;
+
+    // Require reliable lighting and facial measurements; without them this
+    // frame has no head reading, so none of the last one may carry over
     if (!measurements_.calibration.lightingAcceptable ||
         !ratio.available() ||
         !neutral.available()) {
 
         headWasDown_ = false;
+
+        head = HeadTrackingMeasurements{};
 
         return;
     }
@@ -841,6 +847,13 @@ void VisionEngine::updateHeadTracking(
 
             lastAudioWarning_ = now;
         }
+
+    } else {
+
+        // Head back up: the warning and its timing end here
+        head.durationMs = 0;
+
+        head.warningActive = false;
     }
 
     headWasDown_ = down;

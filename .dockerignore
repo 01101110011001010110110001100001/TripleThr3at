@@ -1,0 +1,9 @@
+# Only backend/ and TT3computervision/ go into the API image.
+**
+!backend/
+!TT3computervision/
+**/build/
+**/__pycache__/
+**/.venv/
+**/.pytest_cache/
+**/.env

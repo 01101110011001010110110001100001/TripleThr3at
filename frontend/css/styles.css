@@ -2240,3 +2240,63 @@ html.pref-reduced-motion .paused-resume,
 html.pref-reduced-motion .confirm-glyph,
 html.pref-reduced-motion .confirm-dialog,
 html.pref-reduced-motion .view--session.is-resumed { animation: none; }
+
+/* --- Live camera tracking (tracking.js) --------------------------------- */
+.camera-preview {
+  margin: 14px 0;
+  padding: 10px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.camera-preview__frame {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  max-width: 360px;
+  margin: 0 auto;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: #0d1b2a;
+}
+.camera-preview__video,
+.camera-preview__overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  /* Fill, not cover: the preview is exactly the 640×480 frame the engine sees,
+     so the skeleton drawn over it lines up. */
+  object-fit: fill;
+  transform: scaleX(-1); /* a mirror, as people expect of a front camera */
+}
+.camera-checks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 12px;
+  margin-top: 6px;
+  font-size: 0.82rem;
+}
+.camera-check--ok { color: #1f7a3d; }
+.camera-check--no { color: #b3261e; }
+.camera-preview__status {
+  margin: 8px 0 0;
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+.camera-preview--error .camera-preview__status { margin: 0; color: var(--ink); }
+.camera-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 14px 0 0;
+  padding: 12px 14px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+.camera-switch__label b { display: block; }
+.camera-switch__label small { display: block; color: var(--muted); font-size: 0.85rem; }
+.camera-switch + .camera-preview { margin-top: 8px; }

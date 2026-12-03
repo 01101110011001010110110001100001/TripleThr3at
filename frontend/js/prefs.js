@@ -64,6 +64,7 @@ const DEFAULTS = {
   largeText: false, // accessibility: larger workout text
   reducedMotion: false, // accessibility: user override on top of the OS setting
   locationWeather: false, // OPTIONAL outdoor weather tips — off by default
+  cameraTracking: false, // live camera tracking (tracking.js), only when the backend has the vision engine
   setupComplete: false, // has the optional setup flow been acknowledged
 };
 
@@ -85,6 +86,7 @@ function sanitize(saved) {
   state.largeText = !!saved.largeText;
   state.reducedMotion = !!saved.reducedMotion;
   state.locationWeather = !!saved.locationWeather;
+  state.cameraTracking = !!saved.cameraTracking;
   state.setupComplete = !!saved.setupComplete;
 }
 
@@ -176,6 +178,7 @@ export function setPref(key, value) {
     case "largeText":
     case "reducedMotion":
     case "locationWeather":
+    case "cameraTracking":
     case "setupComplete":
       state[key] = !!value;
       break;

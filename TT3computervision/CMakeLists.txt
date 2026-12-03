@@ -71,6 +71,11 @@ find_package(
         video
 )
 
+# OpenCV 5 moved the contour and polygon functions into its geometry module.
+if(OpenCV_VERSION VERSION_GREATER_EQUAL 5)
+    find_package(OpenCV REQUIRED COMPONENTS core imgproc imgcodecs videoio highgui dnn video geometry)
+endif()
+
 # Find ONNX Runtime headers
 find_path(
     ONNXRUNTIME_INCLUDE_DIR

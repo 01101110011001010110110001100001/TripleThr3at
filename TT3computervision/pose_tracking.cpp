@@ -1,4 +1,5 @@
 
+#include "ort_session.hpp"
 #include "pose_tracking.hpp"
 
 #include <iostream>
@@ -40,23 +41,28 @@ PoseTracker::PoseTracker(
           )
       )
 {
-    options_.SetGraphOptimizationLevel(
-        GraphOptimizationLevel::ORT_ENABLE_ALL
-    );
+    const auto configure = [](Ort::SessionOptions& options) {
 
-    // Optional CPU thread tuning for benchmarking
-    if (const char* setting = std::getenv("TT3_POSE_THREADS")) {
-        const int threads = std::atoi(setting);
+        options.SetGraphOptimizationLevel(
+            GraphOptimizationLevel::ORT_ENABLE_ALL
+        );
 
-        if (threads >= 1 && threads <= 16) {
-            options_.SetIntraOpNumThreads(threads);
+        // Optional CPU thread tuning for benchmarking
+        if (const char* setting = std::getenv("TT3_POSE_THREADS")) {
+            const int threads = std::atoi(setting);
+
+            if (threads >= 1 && threads <= 16) {
+                options.SetIntraOpNumThreads(threads);
+            }
         }
-    }
+    };
 
-    session_ = Ort::Session(
+    session_ = createOrtSession(
         env_,
         modelPath.c_str(),
-        options_
+        options_,
+        configure,
+        "YOLO Pose"
     );
 
     Ort::AllocatorWithDefaultOptions allocator;

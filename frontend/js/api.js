@@ -106,3 +106,38 @@ export async function resetGuest() {
         localStorage.removeItem(TOKEN_KEY);
     }
 }
+
+// --- Live camera tracking (backend/tracking.py) ---------------------------
+
+// Is the vision engine built and loaded on this backend?
+export async function getTrackingStatus() {
+    return request("/tracking/status");
+}
+
+export async function startTracking(sessionId) {
+    return request(`/sessions/${sessionId}/tracking`, "POST");
+}
+
+export async function stopTracking(sessionId) {
+    return request(`/sessions/${sessionId}/tracking`, "DELETE");
+}
+
+// One camera frame (a JPEG blob). Not through request(): the body is an image,
+// and a stale token here means tracking must be started again, not a new guest.
+export async function sendTrackingFrame(sessionId, jpeg) {
+    const response = await fetch(`${API}/sessions/${sessionId}/tracking/frame`, {
+        signal: AbortSignal.timeout(5000),
+        method: "POST",
+        headers: {
+            "Content-Type": "image/jpeg",
+            Authorization: "Bearer " + (localStorage.getItem(TOKEN_KEY) || "")
+        },
+        body: jpeg
+    });
+    if (!response.ok) {
+        const error = new Error(`POST frame: ${response.status}`);
+        error.status = response.status;
+        throw error;
+    }
+    return response.json();
+}

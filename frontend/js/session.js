@@ -36,6 +36,7 @@ import {
     startSession,
     updateSession
 } from "./api.js";
+import { openCamera, attachSession, endTracking, resetTracking, getTracking, cancelTracking } from "./tracking.js";
 
 
 const DEMO_MULTIPLIER = 15; // demo speed so a review isn't a 4-minute wait
@@ -66,7 +67,7 @@ const REMINDER_LOCKOUT = 15; // no reminders inside the final seconds
 
 const s = {
   activeRun: false, // is a session in progress (vs. idle)
-  mode: "timer", // "timer" (built here) | "camera" (simulated — TRI-15)
+  mode: "timer", // "timer" | "camera" (live tracking through the backend's vision engine, tracking.js)
   source: "custom",
   workout: [], // snapshot of the chosen drill order (names)
   config: {}, // snapshot of per-drill settings { name: { activeSeconds, restSeconds, targetCount } }
@@ -86,7 +87,7 @@ const s = {
   paused: false,
   confirmOpen: false,
   endedEarly: false,
-  demo: true,
+  demo: false,
 
   // --- Live technique feedback (TRI-17) ---
   prompt: null, // current transient cue {kind, glyph, label, tone, text} or null
@@ -119,23 +120,32 @@ function syncBackend(action) {
 function startBackend(workout, config = {}) {
   if (!backendEnabled) return;
   const names = [...workout];
-  syncBackend(async () => {
-    backendSession = null;
-    backendPaused = false;
-    console.info("StickSmart: creating workout", names);
-    const drills = await getDrills();
-    const steps = names.map(name => {
-      const local = configureDrill(getDrill(name), config[name]);
-      const drill = drills.find(d => d.name === local?.name);
-      if (!drill || !local) throw new Error("Unknown drill: " + name);
-      return { drill_id: drill.drill_id, target_seconds: local.activeSeconds };
-    });
-    const saved = await saveWorkout("Training Workout", steps);
-    console.info("StickSmart: workout saved", saved.workout_id);
-    const session = await startSession(saved.workout_id);
-    backendSession = session.session_id;
-    console.info("StickSmart: session started", backendSession);
+  syncBackend(() => createBackendSession(names, config).catch((error) => {
+    // No backend session, so nothing to track against: don't leave the camera
+    // open on "connecting to the tracker…".
+    if (s.mode === "camera") cancelTracking();
+    throw error;
+  }));
+}
+
+// Saves the workout and starts its backend session (then the camera, if on).
+async function createBackendSession(names, config) {
+  backendSession = null;
+  backendPaused = false;
+  console.info("StickSmart: creating workout", names);
+  const drills = await getDrills();
+  const steps = names.map(name => {
+    const local = configureDrill(getDrill(name), config[name]);
+    const drill = drills.find(d => d.name === local?.name);
+    if (!drill || !local) throw new Error("Unknown drill: " + name);
+    return { drill_id: drill.drill_id, target_seconds: local.activeSeconds };
   });
+  const saved = await saveWorkout("Training Workout", steps);
+  console.info("StickSmart: workout saved", saved.workout_id);
+  const session = await startSession(saved.workout_id);
+  backendSession = session.session_id;
+  console.info("StickSmart: session started", backendSession);
+  if (s.mode === "camera") attachSession(backendSession, { running, cue: ingestTrackingEvent });
 }
 
 function syncSession(action, body = null) {
@@ -247,7 +257,7 @@ function enterActive() {
   s.activeRemaining = d.activeSeconds;
   s.currentActiveElapsed = 0;
   // Reset per-drill live feedback and announce the start.
-  s.reminders = reminderRotation(d);
+  s.reminders = reminderRotation(d, { camera: cameraTrackingOn() });
   s.reminderIndex = 0;
   s.nextReminderAt = REMINDER_FIRST;
   s.tenFired = false;
@@ -376,6 +386,8 @@ function finish(early) {
   // Persist the real session metrics for Progress (TRI-23). Recorded once per
   // finished session, whether completed or ended early.
   recordSession({ ...s, statuses: s.workout.map((_, i) => statusAt(i)) });
+  // Read the camera totals before finishing releases the engine.
+  if (s.mode === "camera") syncBackend(endTracking);
   // Save the finished session to MySQL (local API mode only).
   syncSession(early ? "abort" : "finish", {
     completed_count: s.completedCount,
@@ -416,6 +428,8 @@ export function beginSession({ workout, source, mode = "timer", config = {} }) {
   s.audioOn = audioEnabled();
   s.audioSupported = speechSupported();
   cancelSpeech();
+  resetTracking();
+  if (mode === "camera") openCamera(); // inside the tap, so the browser can ask for the camera
   startLoop();
   startBackend(s.workout, s.config);
   notify("phase");
@@ -540,6 +554,35 @@ export function keepGoing() {
   notify("phase");
 }
 
+// The workout screens' camera switch: turn tracking on or off at any point
+// before the summary. Turning it on must run inside the switch's tap, so the
+// browser can ask for the camera. Returns whether camera tracking is now on.
+export function setCameraMode(on) {
+  if (!s.activeRun) return s.mode === "camera";
+  if (on) {
+    s.mode = "camera";
+    openCamera();
+    // Attaches as soon as the camera opens; before the backend session exists,
+    // startBackend attaches it instead.
+    if (backendSession !== null) attachSession(backendSession, { running, cue: ingestTrackingEvent });
+  } else if (s.mode === "camera") {
+    s.mode = "timer";
+    endTracking();
+  }
+  // The drill in progress switches reminders too (cameraTrackingOn).
+  if (s.phase === "active") {
+    s.reminders = reminderRotation(currentDrill(), { camera: on });
+    s.reminderIndex = 0;
+  }
+  notify("phase");
+  return on;
+}
+
+// On when camera mode is running (a failed camera counts as off).
+export function cameraTrackingOn() {
+  return s.mode === "camera" && getTracking().state !== "error";
+}
+
 export function confirmEnd() {
   finish(true);
 }
@@ -552,6 +595,7 @@ export function toggleDemo() {
 // Tear down and leave the session (back to the training list).
 export function resetSession() {
   if (s.activeRun) {
+    // Ending the session releases its camera engine (backend abort).
     syncSession("abort", {
       completed_count: s.completedCount,
       partial: s.phase === "active" && s.currentActiveElapsed > 0
@@ -562,6 +606,7 @@ export function resetSession() {
   s.prompt = null;
   cancelSpeech();
   stopLoop();
+  if (s.mode === "camera") resetTracking();
 }
 
 export function isActive() {

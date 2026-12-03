@@ -60,8 +60,8 @@ against the chosen order. Each drill runs a phase cycle:
   share one guarded path, so a drill is only completed once.
 - **Rest transitions follow the chosen order**; the summary distinguishes a full
   completion from an early finish (with a partially-completed drill marked).
-- **Demo speed** (on by default) runs timers ~15× so the flow is quick to review;
-  turn it off on the Ready screen for real-time timers.
+- **Demo speed** (off by default) runs timers ~15× when you tick it on the Ready
+  screen, so the whole flow can be reviewed in a minute; timers are real-time otherwise.
 
 Camera / simulated-tracking mode and the AI advisor are a later ticket (TRI-15);
 the session is labeled timer-only throughout.
