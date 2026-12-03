@@ -10,9 +10,72 @@ import { drillDiagram } from "./diagram.js";
 import { getState } from "./session.js";
 import { CUE, isAppleMobile } from "./feedback.js";
 import { getVoiceStatus, isVoiceEnabled } from "./voice.js";
+import { getTracking, trackingAvailable } from "./tracking.js";
 
 function tag(label) {
   return `<span class="tag tag--orange">${label}</span>`;
+}
+
+// --- Live camera tracking (tracking.js) ------------------------------------
+
+function escapeHtml(text) {
+  return String(text).replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
+}
+
+// Camera mode, and the camera hasn't failed (a failure falls back to the timer).
+function cameraOn(st) {
+  return st.mode === "camera" && getTracking().state !== "error";
+}
+
+// On / off switch for camera tracking, on every workout screen before the
+// summary — only when the backend has the vision engine.
+function cameraSwitch(st) {
+  if (!trackingAvailable()) return "";
+  const on = cameraOn(st);
+  return `
+    <div class="camera-switch">
+      <div class="camera-switch__label">
+        <b>Camera tracking</b>
+        <small>${on ? "On — your camera coaches your technique." : "Off — timer-only mode."}</small>
+      </div>
+      <button type="button" class="switch ${on ? "is-on" : ""}" data-action="toggle-camera" aria-pressed="${on}" aria-label="Camera tracking">
+        <span class="switch__track" aria-hidden="true"><span class="switch__thumb"></span></span>
+        <span class="switch__state">${on ? "On" : "Off"}</span>
+      </button>
+    </div>`;
+}
+
+// The switch, then the preview while the camera is on.
+function cameraControls(st) {
+  return cameraSwitch(st) + cameraPanel(st);
+}
+
+// The status line under the preview; swapped in place by app.js.
+export function renderCameraStatus() {
+  const c = getTracking();
+  const message = escapeHtml(c.message || "");
+  const checks = c.overlay && c.overlay.checks;
+  if (!checks) return message;
+  // What calibration still waits for — head-down needs the head reference.
+  const item = (ok, label) => `<span class="camera-check camera-check--${ok ? "ok" : "no"}">${ok ? "✓" : "✗"} ${label}</span>`;
+  return `${message}<span class="camera-checks">${[
+    item(checks.full_body_visible, "Whole body"),
+    item(checks.sufficient_floor_space, "Floor space"),
+    item(checks.lighting_acceptable, "Light"),
+    item(checks.head_reference, "Head reference"),
+  ].join("")}</span>`;
+}
+
+// Live preview + status. The <video> itself is moved into the slot by
+// tracking.js (mountPreview), so re-rendering never restarts the camera.
+function cameraPanel(st) {
+  if (st.mode !== "camera") return "";
+  const c = getTracking();
+  return `
+    <section class="camera-preview camera-preview--${c.state}" aria-label="Camera tracking">
+      ${c.state === "error" ? "" : '<div class="camera-preview__frame" data-bind="camera-video"></div>'}
+      <p class="camera-preview__status" data-bind="camera-status" role="status">${renderCameraStatus()}</p>
+    </section>`;
 }
 
 // --- Hands-free voice control (TRI-18) -----------------------------------
@@ -113,7 +176,7 @@ export function renderCoach(st) {
   const p = st.prompt;
   const cue = p || {
     glyph: CUE.reminder.glyph,
-    label: "Reminder",
+    label: cameraOn(st) ? "Tip" : "Reminder", // camera mode: shown, never spoken
     tone: "info",
     text: st.drill.cue,
   };
@@ -126,11 +189,18 @@ export function renderCoach(st) {
       <span class="coach-glyph" aria-hidden="true">${cue.glyph}</span>
       <span class="coach-text"><b>${cue.label}:</b> ${cue.text}</span>
     </div>
-    <p class="coach-note">
+    ${
+      cameraOn(st)
+        ? `<p class="coach-note">
+      <span class="coach-glyph" aria-hidden="true">${CUE.positive.glyph}</span>
+      Camera tracking — the coach speaks up when your camera sees your head down. The tip above is written guidance, not measured.
+    </p>`
+        : `<p class="coach-note">
       <span class="coach-glyph" aria-hidden="true">${CUE.unavailable.glyph}</span>
       Timer-only mode — these are time-based reminders, not live camera
-      measurements. Movement tracking arrives in a later update.
-    </p>`;
+      measurements.
+    </p>`
+    }`;
 }
 
 // The screen-reader announcement for the current prompt (empty when none).
@@ -192,7 +262,7 @@ function ready(st) {
   return `
     <section class="view view--session session-ready">
       <button type="button" class="back-link" data-action="back-review"><span aria-hidden="true">←</span> Back to Workout Review</button>
-      ${tag(`DRILL ${st.index + 1} OF ${n} · TIMER-ONLY MODE`)}
+      ${tag(`DRILL ${st.index + 1} OF ${n} · ${cameraOn(st) ? "CAMERA TRACKING" : "TIMER-ONLY MODE"}`)}
       <h1>Ready to <em>start?</em></h1>
       <p class="lead">${d.name} · Selected goal: ${goal}</p>
 
@@ -204,7 +274,14 @@ function ready(st) {
         <p>${formatDuration(d.activeSeconds)} active · ${goal} · ${d.cue}</p>
       </section>
 
-      <p class="timer-only-note"><b>Camera measurements unavailable in timer-only mode.</b> Use the touch countdown below. Camera tracking arrives in a later update.</p>
+      ${cameraControls(st)}
+      ${
+        st.mode === "camera"
+          ? ""
+          : `<p class="timer-only-note"><b>Camera measurements unavailable in timer-only mode.</b> Use the touch countdown below.${
+              trackingAvailable() ? " Turn on camera tracking above to get live technique cues." : ""
+            }</p>`
+      }
 
       ${demoToggle(st)}
 
@@ -233,7 +310,8 @@ function countdown(st) {
       </div>
       <div class="countdown-number" data-bind="countdown" aria-live="assertive">${st.countdown}</div>
       <h2>${st.paused ? "Countdown paused" : "Get ready"}</h2>
-      <p>Timer-only mode · touch controls active</p>
+      <p>${cameraOn(st) ? "Camera tracking" : "Timer-only mode"} · touch controls active</p>
+      ${cameraControls(st)}
       <div class="countdown-actions">
         <button type="button" class="large-ctrl" data-action="toggle-pause">${st.paused ? "▶ Resume" : "Ⅱ Pause"}</button>
         <button type="button" class="large-ctrl secondary" data-action="start-now">Start now</button>
@@ -253,7 +331,7 @@ function active(st) {
   return `
     <section class="view view--session session-active ${sessionStateClass(st)}">
       <div class="session-top">
-        ${tag(`DRILL ${st.index + 1} OF ${n} · TIMER ONLY`)}
+        ${tag(`DRILL ${st.index + 1} OF ${n} · ${cameraOn(st) ? "CAMERA TRACKING" : "TIMER ONLY"}`)}
         <button type="button" class="end-workout" data-action="end-confirm">End Workout</button>
       </div>
 
@@ -265,9 +343,10 @@ function active(st) {
         </div>
         <div class="active-diagram">
           ${drillDiagram(d)}
-          <p class="active-diagram__note">Instruction diagram · timer-only mode</p>
+          <p class="active-diagram__note">Instruction diagram · ${cameraOn(st) ? "camera tracking" : "timer-only mode"}</p>
         </div>
       </div>
+      ${cameraControls(st)}
 
       <div class="coach" data-bind="coach" aria-live="off">${renderCoach(st)}</div>
       <span class="sr-only" data-bind="coach-sr" role="status" aria-live="assertive">${coachAnnouncement(st)}</span>
@@ -312,6 +391,8 @@ function rest(st) {
         <p><b>Instructions:</b> ${next.instructions[0]}</p>
         <p><b>Technique cue:</b> ${next.cue}</p>
       </section>
+
+      ${cameraControls(st)}
 
       <div class="rest-actions">
         <button type="button" class="large-ctrl dark" data-action="toggle-pause">${st.paused ? "Resume Rest" : "Pause Rest"}</button>
@@ -387,11 +468,7 @@ function summary(st) {
           <b>${formatDuration(st.activeElapsed)}</b>
           <span>${formatDuration(st.restElapsed)} elapsed rest</span>
         </div>
-        <div class="metric">
-          <small>TRAINING MODE</small>
-          <b>Timer only</b>
-          <span>No camera measurements</span>
-        </div>
+        ${trainingModeMetric(st)}
       </div>
 
       <section class="panel summary-drill-list">
@@ -405,6 +482,27 @@ function summary(st) {
         <button type="button" class="btn btn--secondary" data-action="back-review">Review This Workout</button>
       </div>
     </section>`;
+}
+
+// Camera mode shows what the camera measured; a failed camera says so.
+function trainingModeMetric(st) {
+  const c = getTracking();
+  let mode = "Timer only";
+  let detail = "No camera measurements";
+  if (st.mode === "camera" && c.state === "error") {
+    detail = "Camera tracking stopped";
+  } else if (st.mode === "camera") {
+    mode = "Camera tracking";
+    detail = c.totals
+      ? `${c.totals.head_down_warnings} head-down ${c.totals.head_down_warnings === 1 ? "warning" : "warnings"} · ${c.totals.head_down_seconds}s head down`
+      : "Saving camera measurements…";
+  }
+  return `
+        <div class="metric">
+          <small>TRAINING MODE</small>
+          <b>${mode}</b>
+          <span data-bind="camera-totals">${detail}</span>
+        </div>`;
 }
 
 // --- Shared bits ---------------------------------------------------------

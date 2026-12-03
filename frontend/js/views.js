@@ -46,6 +46,7 @@ import {
   SPACE_LEVELS,
 } from "./prefs.js";
 import { audioEnabled, speechSupported } from "./feedback.js";
+import { trackingAvailable } from "./tracking.js";
 import { getProgress, recommend, FOCUSES } from "./history.js";
 
 // Escape untrusted text (e.g. the guest-chosen display name) before it is
@@ -168,7 +169,11 @@ function home() {
 
       <p class="note">
         <b>Timers, navigation, guided sessions, optional voice, and saved progress all work in this demo.</b>
-        <span>Camera-based repetition and technique tracking is not available in this version yet — it is clearly labeled wherever it would appear.</span>
+        <span>${
+          trackingAvailable()
+            ? "Camera tracking warns you when your head drops during a drill — turn it on in Profile or on any workout screen. Footwork, technique and repetition counts aren’t measured yet."
+            : "Camera-based repetition and technique tracking is not available in this version yet — it is clearly labeled wherever it would appear."
+        }</span>
       </p>
     </section>`;
 }
@@ -748,7 +753,7 @@ function progress() {
         ${recList}
       </section>
 
-      <p class="note"><span>${icon.info} These are real metrics from your guided sessions in <b>timer-only mode</b>: elapsed time and drill completion. Repetition and technique measurements arrive with camera tracking in a later update.</span></p>
+      <p class="note"><span>${icon.info} These are real metrics from your guided sessions: elapsed time and drill completion. Camera tracking’s head-down warnings show on each workout’s summary; repetition counts aren’t measured yet.</span></p>
     </section>`;
 }
 
@@ -840,8 +845,7 @@ function profile() {
             ${switchCtrl("autoNext", p.autoNext, "Automatically start next drill")}
           </li>
           <li class="setting">
-            <div class="setting__label"><b>Training mode</b><small>The working mode today.</small></div>
-            <span class="setting-static"><b>Timer-only</b><small>Camera-supported tracking arrives in a later update.</small></span>
+            ${trainingModeSetting(p)}
           </li>
         </ul>
 
@@ -863,6 +867,22 @@ function profile() {
         </div>
       </section>
     </section>`;
+}
+
+// Camera tracking is offered only when the local backend has Kem's vision
+// engine built (GET /tracking/status) and the browser can open a camera.
+function trainingModeSetting(p) {
+  const available = trackingAvailable();
+  if (available) {
+    return `
+            <div class="setting__label"><b>Camera tracking</b><small>Your camera watches your head, and the coach tells you when it drops toward the puck. Frames go to the local StickSmart server only and aren’t saved. Off: timer-only mode.</small></div>
+            ${switchCtrl("cameraTracking", p.cameraTracking, "Camera tracking")}`;
+  }
+  return `
+            <div class="setting__label"><b>Training mode</b><small>The working mode today.</small></div>
+            <span class="setting-static"><b>Timer-only</b><small>${
+              available === null ? "Checking for camera tracking…" : "Camera tracking needs the local StickSmart server with the vision engine built."
+            }</small></span>`;
 }
 
 // --- Setup (training-mode handoff) ---------------------------------------
@@ -925,7 +945,11 @@ function setup() {
         <p class="section-label">3 · MODE</p>
         <h2 id="setup-mode-title">Training mode</h2>
         <p><b>Timer-only</b> is available now, with large glove-friendly touch controls${audioSupported ? " and optional spoken prompts" : ""}.</p>
-        <p class="muted"><span>${icon.info}</span> Camera-supported tracking arrives in a later update. Nothing here simulates camera measurements.</p>
+        <p class="muted"><span>${icon.info}</span> ${
+          trackingAvailable()
+            ? "Camera tracking is available too: turn it on in Profile, or with the switch on any workout screen. Your camera’s frames stay on this computer and aren’t saved."
+            : "Camera tracking needs the local StickSmart server with the vision engine built. Nothing here simulates camera measurements."
+        }</p>
       </section>
 
       <div class="cta-row">

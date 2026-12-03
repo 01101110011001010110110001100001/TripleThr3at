@@ -172,8 +172,54 @@ Some of the main endpoints are listed below.
 | PUT | `/sessions/{id}/abort` | End a session early |
 | GET | `/history` | Retrieve training history |
 | GET | `/history/summary` | Retrieve progress totals |
+| GET | `/tracking/status` | Is the camera tracking engine built and loaded? |
+| POST | `/sessions/{id}/tracking` | Start camera tracking for a running session |
+| POST | `/sessions/{id}/tracking/frame` | Send one camera frame (`image/jpeg` body); returns status and cues |
+| DELETE | `/sessions/{id}/tracking` | Stop tracking; returns what was measured |
 
 Private endpoints require a guest bearer token. The frontend handles this automatically.
+
+### Camera Tracking
+
+Camera tracking runs Kem's vision engine (`TT3computervision/`) inside the backend. It is optional: until the
+engine is built on your machine, `/tracking/status` answers `available: false`, the Camera tracking setting
+isn't offered, and the app runs in timer-only mode exactly as before.
+
+To turn it on (macOS), with the backend's venv on **Python 3.10 or newer**:
+
+```bash
+brew install cmake pkgconf opencv onnxruntime
+backend/.venv/bin/python -m pip install numpy pybind11==3.1.0
+cd TT3computervision
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_PYTHON_BINDINGS=ON \
+  -DPython_EXECUTABLE="$PWD/../backend/.venv/bin/python" \
+  -Dpybind11_DIR="$(../backend/.venv/bin/python -m pybind11 --cmakedir)"
+cmake --build build -j8
+```
+
+Restart the backend, then turn on **Camera tracking** in Profile → Settings. During a workout the browser
+opens the camera and sends up to ten 640×480 frames a second to the local backend while the session is
+running (none while paused); frames are processed in memory and never saved. The backend keeps one engine
+per session (at most four at once) and turns its measurements into cues. v1 coaches on the head only: "Head
+up" when it drops and "Good — eyes up" once it comes back up; in camera mode the coach speaks nothing timed
+(the drill's tip stays on screen), so whatever it says was measured. The training-zone and puck cues exist
+but are off until checked with a real puck (`ZONE_CUES` in `backend/tracking.py`). The workout summary shows
+the head-down warnings and time.
+
+While something stops tracking, the coach says what in one sentence ("The room is too dark and your whole
+body isn't in the frame."), once it has lasted 1.5 seconds and again every 15 seconds, then "You're all set"
+once it's fixed. Head-down needs a head-up reference first: look straight at the camera and hold still
+for 1.5 seconds (the calibration learns it, `Calibration::updateHeadReference`). The preview draws the
+skeleton, training zone and puck the engine sees, with a checklist of what calibration still needs.
+
+If the camera is declined or tracking fails mid-workout, the workout carries on in timer-only mode.
+
+On a Mac the engine runs its two models on Apple's CoreML (the Neural Engine): about 10 ms a frame on an
+M3 Pro, against 70–95 ms on the CPU, with the same results. `TT3_COREML=0` turns it off; anywhere without
+CoreML it uses the CPU.
+
+`backend/test_tracking.py` tests the cue logic with a fake engine, so it needs neither the native build
+nor MySQL.
 
 ## Testing
 
@@ -211,20 +257,21 @@ More detailed results and information about the testing environment can be found
 
 ## Current Limitations
 
-The backend currently uses timer-based training rather than camera-based tracking.
+Camera tracking is optional and needs the native engine built locally (see Camera Tracking). Its
+measurements are shown live and in the workout summary, but are not stored in MySQL yet.
 
 Repetition counts and accuracy measurements are left unmeasured instead of being filled with inaccurate data.
 
 Unpaused session time includes rest and preparation. The frontend also uses accelerated timers for demonstration purposes, so demo results should not be treated as actual exercise duration.
 
-Account registration, cross-device synchronization, and camera tracking are not implemented yet.
+Account registration and cross-device synchronization are not implemented yet.
 
 The GitHub Pages version can run the frontend demo, but GitHub Pages cannot host the Python backend. The backend currently needs to be run locally.
 
 ## Future Improvements
 
 - Account registration and login
-- Camera-based repetition tracking
+- Camera-based repetition tracking and storing camera measurements with each session
 - Technique and accuracy feedback
 - More personalized training recommendations
 - Online backend hosting

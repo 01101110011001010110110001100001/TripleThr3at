@@ -92,6 +92,18 @@ private:
 
     std::chrono::steady_clock::time_point headSince_{};
 
+    float headConfidenceSum_ = 0.0f;
+
+    // Head reference thresholds: hold within this much of the running
+    // average for this long (the head-down threshold is a delta of 0.18)
+    static constexpr float headTolerance_ = 0.06f;
+
+    static constexpr int requiredHeadMilliseconds_ = 1500;
+
+    static constexpr int minimumHeadSamples_ = 8;
+
+    void resetHeadReference();
+
     void updateHeadReference(
         const PoseMeasurements& pose
     );

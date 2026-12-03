@@ -7,7 +7,14 @@
 
 import { refreshDatabasePanel, resetGuestData } from "./databaseviews.js";
 import { renderView } from "./views.js";
-import { renderCoach, coachAnnouncement, renderVoiceInner } from "./sessionviews.js";
+import { renderCoach, coachAnnouncement, renderVoiceInner, renderCameraStatus } from "./sessionviews.js";
+import {
+  checkTrackingAvailable,
+  trackingAvailable,
+  onTrackingChange,
+  getTracking,
+  mountPreview,
+} from "./tracking.js";
 import { formatDuration } from "./drills.js";
 import {
   initVoice,
@@ -63,6 +70,8 @@ import {
   toggleAudioPrompts,
   resetSession,
   getState as getSessionState,
+  setCameraMode,
+  cameraTrackingOn,
 } from "./session.js";
 
 const ROUTES = ["home", "training", "progress", "profile", "setup", "drill", "review", "session"];
@@ -103,6 +112,7 @@ function render(route, param) {
   const known = ROUTES.includes(route);
   const { html, title } = renderView(known ? route : "notfound", param);
   viewEl.innerHTML = html;
+  mountPreview(viewEl);
   refreshDatabasePanel(viewEl);
   // A takeover (PAUSED screen / End dialog) puts focus on its main button so
   // keyboard and screen-reader users land on it.
@@ -197,6 +207,29 @@ subscribeSession((reason) => {
   // workout ends so the mic isn't left open on the summary screen.
   if (getSessionState().phase === "summary" && isVoiceEnabled()) suspendVoice();
 });
+
+// --- Live camera tracking (tracking.js) ------------------------------------
+// A new tracking state (on, failed, totals in) re-renders; a new status line
+// only swaps its text in place, so ~10 updates a second never steal focus.
+let lastTracking = "";
+onTrackingChange(() => {
+  const c = getTracking();
+  const key = `${c.state}|${c.totals ? 1 : 0}|${trackingAvailable()}`;
+  if (key !== lastTracking) {
+    lastTracking = key;
+    rerenderInPlace();
+    return;
+  }
+  if (parseHash().route !== "session") return;
+  const el = viewEl.querySelector('[data-bind="camera-status"]');
+  const html = renderCameraStatus();
+  // A live region: rewrite it only when it says something new.
+  if (el && el.dataset.rendered !== html) {
+    el.innerHTML = html;
+    el.dataset.rendered = html;
+  }
+});
+checkTrackingAvailable();
 
 // --- Hands-free voice control (TRI-18) -----------------------------------
 
@@ -418,7 +451,12 @@ viewEl.addEventListener("click", (e) => {
 
     case "choose-mode":
       // Begin the guided timer session from the chosen order (TRI-12).
-      beginSession({ workout: getActive(), source: getSource(), mode: "timer", config: getConfig() });
+      beginSession({
+        workout: getActive(),
+        source: getSource(),
+        mode: getPrefs().cameraTracking && trackingAvailable() ? "camera" : "timer",
+        config: getConfig(),
+      });
       // Voice was on in an earlier workout this visit: turn it back on now,
       // inside this tap (iPhone only starts the mic from a tap).
       resumeVoiceIfWanted();
@@ -491,6 +529,15 @@ viewEl.addEventListener("click", (e) => {
       const pref = trigger.dataset.pref;
       pendingFocus = `.switch[data-pref="${pref}"]`;
       setPref(pref, !getPrefs()[pref]);
+      break;
+    }
+
+    case "toggle-camera": {
+      // The workout screens' switch; also the default for the next workout.
+      const on = setCameraMode(!cameraTrackingOn());
+      setPref("cameraTracking", on);
+      pendingFocus = '.switch[data-action="toggle-camera"]';
+      rerenderInPlace();
       break;
     }
 

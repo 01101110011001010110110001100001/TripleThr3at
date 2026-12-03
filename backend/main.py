@@ -3,11 +3,13 @@ from datetime import datetime, timedelta, timezone
 import hashlib
 import secrets
 from typing import Optional
-from fastapi import FastAPI, HTTPException, Depends, Header, Query
+from fastapi import FastAPI, HTTPException, Depends, Header, Query, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from mysql.connector import Error
 from backend.database import get_connection
+from backend import tracking
 
 app = FastAPI(title='StickSmart API')
 app.add_middleware(CORSMiddleware, allow_origins=['http://localhost:8080', 'http://127.0.0.1:8080'], allow_methods=['*'], allow_headers=['*'])
@@ -237,10 +239,14 @@ def resume(sid:int,player:int=Depends(guest)):
     return transition(sid,player,'resume')
 @app.put('/sessions/{sid}/finish')
 def finish(sid:int,result:Finish,player:int=Depends(guest)):
-    return transition(sid,player,'finish',result)
+    ended=transition(sid,player,'finish',result)
+    tracking.stop(sid) # an ended session needs no camera engine
+    return ended
 @app.put('/sessions/{sid}/abort')
 def abort(sid:int,result:Finish,player:int=Depends(guest)):
-    return transition(sid,player,'abort',result)
+    ended=transition(sid,player,'abort',result)
+    tracking.stop(sid)
+    return ended
 @app.get('/sessions/{sid}')
 def detail(sid:int,player:int=Depends(guest)):
     with db() as c:
@@ -265,3 +271,50 @@ def summary(period:str='week',player:int=Depends(guest)):
     with db() as c:
         c.execute("SELECT COUNT(*) AS total_workouts,COALESCE(SUM(active_us),0)/1000000 AS total_seconds,COALESCE(SUM(completed_count),0) AS completed_drills,COALESCE(SUM(ended_early),0) AS early_finishes FROM training_sessions WHERE player_id=%s AND completed_at >= %s AND completed_at < %s",(player,start,end))
         return {'period':period,'timezone':'UTC','start':start,'end_exclusive':end,'summary':c.fetchone()}
+
+# --- Live camera tracking (Kem's vision engine, TT3computervision/) ---
+# Optional: without the native build these answer 'unavailable' and the app
+# stays in timer-only mode.
+
+@app.get('/tracking/status')
+def tracking_status():
+    return tracking.status()
+
+@app.post('/sessions/{sid}/tracking',status_code=201)
+def start_tracking(sid:int,player:int=Depends(guest),authorization:str=Header(default='')):
+    with db() as c:
+        if session(c,sid,player)['status'] not in ('active','paused'):
+            raise HTTPException(409,'Session is not running')
+    try:
+        return tracking.start(sid,digest(authorization[7:]))
+    except tracking.TrackingUnavailable as exc:
+        raise HTTPException(503,str(exc)) from exc
+    except tracking.TooManySessions as exc:
+        raise HTTPException(503,'Too many sessions are being tracked; try again shortly') from exc
+
+# Frames skip the database: the token is checked against the one that started tracking.
+@app.post('/sessions/{sid}/tracking/frame')
+async def tracking_frame(sid:int,request:Request,authorization:str=Header(default='')):
+    started_by=tracking.owner(sid)
+    if not started_by or not authorization.startswith('Bearer ') or not secrets.compare_digest(started_by,digest(authorization[7:])):
+        raise HTTPException(404,'Tracking not started for this session')
+    if request.headers.get('content-type','').split(';')[0].strip() not in ('image/jpeg','image/png'):
+        raise HTTPException(415,'Send a JPEG or PNG frame')
+    if int(request.headers.get('content-length') or 0)>tracking.MAX_FRAME_BYTES:
+        raise HTTPException(413,'Frame too large')
+    image=await request.body()
+    if not image or len(image)>tracking.MAX_FRAME_BYTES:
+        raise HTTPException(400 if not image else 413,'Frame missing' if not image else 'Frame too large')
+    try:
+        return await run_in_threadpool(tracking.process,sid,image)
+    except KeyError as exc:
+        raise HTTPException(404,'Tracking not started for this session') from exc
+    except Exception as exc:
+        print('Tracking frame failed:',exc)
+        raise HTTPException(400,'Frame could not be processed') from exc
+
+@app.delete('/sessions/{sid}/tracking')
+def stop_tracking(sid:int,player:int=Depends(guest)):
+    with db() as c:
+        session(c,sid,player)
+    return {'session_id':sid,'totals':tracking.stop(sid)}

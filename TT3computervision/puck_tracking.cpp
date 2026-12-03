@@ -1,4 +1,5 @@
 
+#include "ort_session.hpp"
 #include "puck_tracking.hpp"
 
 #include <opencv2/opencv.hpp>
@@ -30,33 +31,39 @@ PuckTracker::PuckTracker(
         )
       )
 {
-    options_.SetGraphOptimizationLevel(
-        GraphOptimizationLevel::ORT_ENABLE_ALL
-    );
+    const auto configure = [](Ort::SessionOptions& options) {
 
-    options_.SetIntraOpNumThreads(2);
+        options.SetGraphOptimizationLevel(
+            GraphOptimizationLevel::ORT_ENABLE_ALL
+        );
 
-    // Optional CPU thread tuning for benchmarking
-    if (const char* setting =
-            std::getenv("TT3_PUCK_THREADS")) {
+        // 4 threads: measured 60 ms a frame on 2, 37 ms on 4 (M3 Pro)
+        options.SetIntraOpNumThreads(4);
 
-        const int threads =
-            std::atoi(setting);
+        // Optional CPU thread tuning for benchmarking
+        if (const char* setting =
+                std::getenv("TT3_PUCK_THREADS")) {
 
-        if (threads >= 1 && threads <= 16) {
+            const int threads =
+                std::atoi(setting);
 
-            options_.SetIntraOpNumThreads(
-                threads
-            );
+            if (threads >= 1 && threads <= 16) {
+
+                options.SetIntraOpNumThreads(
+                    threads
+                );
+            }
         }
-    }
+    };
 
     const filesystem::path path(modelPath);
 
-    session_ = Ort::Session(
+    session_ = createOrtSession(
         env_,
         path.c_str(),
-        options_
+        options_,
+        configure,
+        "Hockey puck"
     );
 
     Ort::AllocatorWithDefaultOptions allocator;
@@ -125,18 +132,18 @@ void PuckTracker::initializeKalman(
     );
 
     kalman_.transitionMatrix =
-        (cv::Mat_<float>(4, 4) <<
+        cv::Mat(cv::Matx<float, 4, 4>(
             1, 0, 0, 0,
             0, 1, 0, 0,
             0, 0, 1, 0,
             0, 0, 0, 1
-        );
+        ));
 
     kalman_.measurementMatrix =
-        (cv::Mat_<float>(2, 4) <<
+        cv::Mat(cv::Matx<float, 2, 4>(
             1, 0, 0, 0,
             0, 1, 0, 0
-        );
+        ));
 
     cv::setIdentity(
         kalman_.measurementNoiseCov,
@@ -144,20 +151,20 @@ void PuckTracker::initializeKalman(
     );
 
     kalman_.errorCovPost =
-        (cv::Mat_<float>(4, 4) <<
+        cv::Mat(cv::Matx<float, 4, 4>(
             25, 0, 0, 0,
             0, 25, 0, 0,
             0, 0, 10000, 0,
             0, 0, 0, 10000
-        );
+        ));
 
     kalman_.statePost =
-        (cv::Mat_<float>(4, 1) <<
+        cv::Mat(cv::Matx<float, 4, 1>(
             position.x,
             position.y,
             0.0f,
             0.0f
-        );
+        ));
 
     predictedPosition_ = position;
 
@@ -186,12 +193,12 @@ cv::Point2f PuckTracker::predictPosition(
 
     kalman_.processNoiseCov =
         accelerationVariance *
-        (cv::Mat_<float>(4, 4) <<
+        cv::Mat(cv::Matx<float, 4, 4>(
             dt4 / 4, 0, dt3 / 2, 0,
             0, dt4 / 4, 0, dt3 / 2,
             dt3 / 2, 0, dt2, 0,
             0, dt3 / 2, 0, dt2
-        );
+        ));
 
     cv::Mat prediction = kalman_.predict();
 
@@ -207,10 +214,10 @@ void PuckTracker::correctPrediction(
 )
 {
     cv::Mat measurement =
-        (cv::Mat_<float>(2, 1) <<
+        cv::Mat(cv::Matx<float, 2, 1>(
             position.x,
             position.y
-        );
+        ));
 
     kalman_.correct(measurement);
 }

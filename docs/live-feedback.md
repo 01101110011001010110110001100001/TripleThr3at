@@ -47,7 +47,7 @@ ten-seconds prompt. The ten-seconds prompt fires **once per drill**. Audio uses
 All scheduling is measured in **real drill-seconds**, so it is unaffected by the
 Ready-screen *Demo speed* (~15×). One consequence: at demo speed a drill never
 sits in its final-ten-seconds window, so the ten-seconds prompt is only seen in
-**real-time mode** (turn Demo speed off on the Ready screen to review it).
+**real-time mode** (the default; Demo speed on the Ready screen skips past it).
 
 ## Audio (mutable, capability-honest)
 

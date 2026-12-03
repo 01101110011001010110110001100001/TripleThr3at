@@ -20,12 +20,91 @@ void Calibration::resetStability()
     stableSince_ = {};
 }
 
+// Clear pending head reference samples
+void Calibration::resetHeadReference()
+{
+    headSum_ = 0.0f;
+
+    headConfidenceSum_ = 0.0f;
+
+    headSamples_ = 0;
+
+    headSince_ = {};
+}
+
+// Learn the player's neutral (head-up) position: the average head pitch
+// ratio over a stretch of frames where it holds steady. Independent of the
+// body calibration, so it can finish before or after it.
+void Calibration::updateHeadReference(
+    const PoseMeasurements& pose
+)
+{
+    if (measurements_.neutralHeadPitchRatio.available()) {
+
+        return;
+    }
+
+    const auto& ratio = pose.headPitchRatio;
+
+    // Requires good light and the full face (nose, eyes, ears)
+    if (!measurements_.lightingAcceptable ||
+        !ratio.available() ||
+        !isfinite(ratio.value.value())) {
+
+        resetHeadReference();
+
+        return;
+    }
+
+    const float value = ratio.value.value();
+
+    // Start over when the head moves away from the running average
+    if (headSamples_ > 0 &&
+        abs(value - headSum_ / headSamples_) > headTolerance_) {
+
+        resetHeadReference();
+    }
+
+    const auto now =
+        chrono::steady_clock::now();
+
+    if (headSamples_ == 0) {
+
+        headSince_ = now;
+    }
+
+    headSum_ += value;
+
+    headConfidenceSum_ += ratio.confidence;
+
+    headSamples_ += 1;
+
+    const auto elapsed =
+        chrono::duration_cast<chrono::milliseconds>(
+            now - headSince_
+        ).count();
+
+    if (elapsed < requiredHeadMilliseconds_ ||
+        headSamples_ < minimumHeadSamples_) {
+
+        return;
+    }
+
+    measurements_.neutralHeadPitchRatio.value =
+        headSum_ / headSamples_;
+
+    measurements_.neutralHeadPitchRatio.confidence =
+        headConfidenceSum_ / headSamples_;
+}
+
 // Reset all calibration data
 void Calibration::reset()
 {
     measurements_ = CalibrationMeasurements{};
 
     resetStability();
+
+    resetHeadReference();
 
     measurements_.feedback =
         "Calibration required";
@@ -176,6 +255,9 @@ CalibrationMeasurements Calibration::update(
             minimumBrightness_ &&
         measurements_.averageBrightness <=
             maximumBrightness_;
+
+    // Learn the neutral head position whenever the face is in view
+    updateHeadReference(pose);
 
     // Check current player visibility
     measurements_.fullBodyVisible =
