@@ -115,7 +115,8 @@ still works, but only in timer-only mode.
   - the **Camera tracking** line, with its head-down warnings and seconds head
     down.
 - **Say:** "This is what the camera measured during the session — the warnings I
-  just heard, and how long my head was down in total. It's saved with the workout."
+  just heard, and how long my head was down in total. For now it lives on this
+  summary; keeping it in Progress is next."
 
 ## 7. Progress & recommendations (40s)
 
