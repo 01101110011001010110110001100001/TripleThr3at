@@ -1,0 +1,5 @@
+# TripleThr3at Python dependencies
+
+numpy
+opencv-python
+pybind11==3.1.0
