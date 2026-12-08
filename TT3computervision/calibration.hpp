@@ -95,8 +95,9 @@ private:
     float headConfidenceSum_ = 0.0f;
 
     // Head reference thresholds: hold within this much of the running
-    // average for this long (the head-down threshold is a delta of 0.18)
-    static constexpr float headTolerance_ = 0.06f;
+    // average for this long. Kept well under the head-down threshold (a delta
+    // of 0.13 since the ratio is normalised by eye width, see vision_engine)
+    static constexpr float headTolerance_ = 0.08f;
 
     static constexpr int requiredHeadMilliseconds_ = 1500;
 

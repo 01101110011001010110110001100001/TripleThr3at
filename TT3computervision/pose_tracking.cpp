@@ -664,7 +664,7 @@ PoseMeasurements PoseTracker::process(
 
         if (!isfinite(x) ||
             !isfinite(y) ||
-            joint.confidence < keypointThreshold_) {
+            joint.confidence < (k < 3 ? 0.40f : keypointThreshold_)) {
 
             continue;
         }
@@ -721,39 +721,6 @@ void PoseTracker::draw(
 
         return;
     }
-
-    // Draw player bounding box
-    cv::rectangle(
-        frame,
-        cv::Rect(pose.boundingBox),
-        cv::Scalar(0, 255, 0),
-        2
-    );
-
-    // Display person confidence
-    string label =
-        "Person: " +
-        to_string(
-            static_cast<int>(
-                pose.confidence * 100
-            )
-        ) + "%";
-
-    cv::putText(
-        frame,
-        label,
-        cv::Point(
-            cvRound(pose.boundingBox.x),
-            max(
-                20,
-                cvRound(pose.boundingBox.y) - 10
-            )
-        ),
-        cv::FONT_HERSHEY_SIMPLEX,
-        0.6,
-        cv::Scalar(0, 255, 0),
-        2
-    );
 
     // Draw skeleton connections
     for (const auto& connection : skeleton) {
@@ -868,12 +835,12 @@ Measurement<float> PoseTracker::calculateHeadPitchRatio(
 
     float confidence = 1.0f;
 
-    // Require reliable nose, eyes and ears
-    for (int i = 0; i < 5; ++i) {
+    // Require reliable nose and both eyes
+    for (int i = 0; i < 3; ++i) {
 
         if (!j[i].visible ||
             !std::isfinite(j[i].confidence) ||
-            j[i].confidence < 0.60f ||
+            j[i].confidence < 0.40f ||
             !std::isfinite(j[i].position.x) ||
             !std::isfinite(j[i].position.y)) {
 
@@ -890,9 +857,6 @@ Measurement<float> PoseTracker::calculateHeadPitchRatio(
     const auto eyes =
         (j[1].position + j[2].position) * 0.5f;
 
-    const auto ears =
-        (j[3].position + j[4].position) * 0.5f;
-
     auto axis =
         j[2].position - j[1].position;
 
@@ -901,16 +865,8 @@ Measurement<float> PoseTracker::calculateHeadPitchRatio(
             cv::norm(axis)
         );
 
-    const float earWidth =
-        static_cast<float>(
-            cv::norm(
-                j[4].position - j[3].position
-            )
-        );
-
     // Reject faces that are too small
-    if (width < 8.0f ||
-        earWidth < 12.0f) {
+    if (width < 5.0f) {
 
         return result;
     }
@@ -926,7 +882,7 @@ Measurement<float> PoseTracker::calculateHeadPitchRatio(
     if (std::abs(axis.x) < 0.85f ||
         std::abs(
             (j[0].position - eyes).dot(axis)
-        ) > 0.35f * width) {
+        ) > 0.45f * width) {
 
         return result;
     }
@@ -937,10 +893,10 @@ Measurement<float> PoseTracker::calculateHeadPitchRatio(
         axis.x
     );
 
-    // Normalize nose displacement using ear width
+    // Normalize nose displacement using eye width
     result.value =
-        (j[0].position - ears).dot(down) /
-        earWidth;
+        (j[0].position - eyes).dot(down) /
+        width;
 
     result.confidence = confidence;
 

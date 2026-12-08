@@ -662,7 +662,7 @@ PuckMeasurements PuckTracker::process(
         // Adaptive spatial association
         float searchRadius = max(
             40.0f,
-            puckSize * 3.0f
+            puckSize * 4.0f
         );
 
         searchRadius +=
@@ -670,7 +670,7 @@ PuckMeasurements PuckTracker::process(
 
         searchRadius = min(
             searchRadius,
-            frameDiagonal * 0.25f
+            frameDiagonal * 0.30f
         );
 
         for (int index : indices) {

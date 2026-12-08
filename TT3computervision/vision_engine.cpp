@@ -1,3 +1,4 @@
+
 #include "vision_engine.hpp"
 
 #include <opencv2/opencv.hpp>
@@ -480,7 +481,6 @@ void VisionEngine::draw(
 
     drawMeasurements(frame);
 
-    drawPerformance(frame);
 
     // Draw transparent red head-down warning
     if (measurements_.headTracking.warningActive) {
@@ -550,70 +550,7 @@ void VisionEngine::drawMeasurements(
     cv::Mat& frame
 ) const
 {
-    const auto& pose =
-        measurements_.pose;
-
-    const auto& zone =
-        measurements_.zone;
-
-    const auto& joints =
-        pose.keypoints;
-
-    // Display normalized stance
-    string stanceMessage =
-        "Normalized stance: unavailable";
-
-    if (pose.normalizedStanceWidth.available()) {
-
-        stanceMessage =
-            "Normalized stance: " +
-            cv::format(
-                "%.3f",
-                pose.normalizedStanceWidth.value.value()
-            );
-    }
-
-    drawReadableText(
-        frame,
-        stanceMessage,
-        cv::Point(10, 145),
-        0.50,
-        cv::Scalar(255, 255, 255)
-    );
-
-    // Display ankle confidence
-    bool anklesVisible =
-        pose.detected &&
-        joints[15].visible &&
-        joints[16].visible;
-
-    string ankleMessage =
-        "Ankles - L: " +
-        to_string(
-            static_cast<int>(
-                joints[15].confidence * 100
-            )
-        ) +
-        "% R: " +
-        to_string(
-            static_cast<int>(
-                joints[16].confidence * 100
-            )
-        ) +
-        "%";
-
-    cv::Scalar ankleColor = anklesVisible
-        ? cv::Scalar(0, 255, 0)
-        : cv::Scalar(0, 220, 255);
-
-    drawReadableText(
-        frame,
-        ankleMessage,
-        cv::Point(10, frame.rows - 50),
-        0.6,
-        ankleColor,
-        2
-    );
+    const auto& zone = measurements_.zone;
 
     // Display puck boundary status
     string puckZoneMessage =
@@ -660,30 +597,6 @@ void VisionEngine::drawMeasurements(
         2
     );
 
-    // Display player zone confidence
-    string confidenceMessage =
-        "Zone confidence: unavailable";
-
-    if (zone.playerInside.available()) {
-
-        confidenceMessage =
-            "Zone confidence: " +
-            to_string(
-                static_cast<int>(
-                    zone.confidence * 100
-                )
-            ) +
-            "%";
-    }
-
-    drawReadableText(
-        frame,
-        confidenceMessage,
-        cv::Point(10, frame.rows - 20),
-        0.6,
-        cv::Scalar(255, 255, 255),
-        2
-    );
 }
 
 // Display computer vision performance
@@ -807,7 +720,7 @@ void VisionEngine::updateHeadTracking(
 
     // Separate thresholds prevent warning flickering
     const float threshold =
-        headWasDown_ ? 0.10f : 0.18f;
+        headWasDown_ ? 0.07f : 0.13f;
 
     const bool down =
         delta >= threshold;

@@ -46,10 +46,14 @@ void Calibration::updateHeadReference(
 
     const auto& ratio = pose.headPitchRatio;
 
-    // Requires good light and the full face (nose, eyes, ears)
+    // Requires good light, a detected player and a confident face reading
+    // (nose and both eyes)
     if (!measurements_.lightingAcceptable ||
+        !pose.detected ||
         !ratio.available() ||
-        !isfinite(ratio.value.value())) {
+        !isfinite(ratio.value.value()) ||
+        !isfinite(ratio.confidence) ||
+        ratio.confidence < 0.40f) {
 
         resetHeadReference();
 
@@ -495,48 +499,4 @@ void Calibration::draw(cv::Mat& frame) const
         cv::LINE_AA
     );
 
-    // Display lighting measurement
-    const string brightness =
-        "Brightness: " +
-        to_string(
-            static_cast<int>(
-                measurements_.averageBrightness
-            )
-        ) +
-        "/255";
-
-    cv::putText(
-        frame,
-        brightness,
-        cv::Point(10, 95),
-        cv::FONT_HERSHEY_SIMPLEX,
-        0.50,
-        cv::Scalar(255, 255, 255),
-        1,
-        cv::LINE_AA
-    );
-
-    // Display reference player height
-    if (measurements_.calibrated) {
-
-        const string height =
-            "Reference height: " +
-            to_string(
-                static_cast<int>(
-                    measurements_.referenceBodyHeight
-                )
-            ) +
-            " px";
-
-        cv::putText(
-            frame,
-            height,
-            cv::Point(10, 120),
-            cv::FONT_HERSHEY_SIMPLEX,
-            0.50,
-            cv::Scalar(255, 255, 255),
-            1,
-            cv::LINE_AA
-        );
-    }
 }
