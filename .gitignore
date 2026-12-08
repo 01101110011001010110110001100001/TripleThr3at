@@ -226,3 +226,6 @@ __pycache__/
 .pytest_cache/
 *.pyc
 backend_backup/
+
+# Database backups (contain user data, never commit)
+backups/

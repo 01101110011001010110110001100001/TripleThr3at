@@ -66,6 +66,54 @@ and never stored.
 | Camera tracking is off or greyed out | Check the API at <http://localhost:8000/tracking/status>; it should say `"available": true`. |
 | The coach keeps naming a setup problem | Do what it says: step back, add light, or move the camera so your feet and the floor are in view. |
 
+### Backing up and restoring the database
+
+Back up before anything risky, such as `docker compose down -v`, a database
+change, or a new release. With the app running:
+
+```bash
+./scripts/backup-db.sh
+```
+
+This saves the whole database (workouts, sessions, guests, drills) to
+`backups/sticksmart-<date>-<time>.sql`. To roll back to that backup:
+
+```bash
+./scripts/restore-db.sh backups/sticksmart-<date>-<time>.sql
+```
+
+The restore **replaces** the current database, so anything saved after the
+backup is lost. It asks you to type `restore` first, refuses cut-off or foreign
+files, and ends by printing how many drills, workouts and sessions it restored.
+Both scripts work with Docker, or with your own MySQL (settings from `.env`)
+when Docker isn't running. `backups/` is git-ignored: backups hold users' data,
+so never commit or share them.
+
+**Windows (PowerShell, Docker):** the same backup and restore, as commands:
+
+```powershell
+mkdir -Force backups
+docker compose exec db sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysqldump -uroot --single-transaction --routines --triggers --add-drop-database --databases hockey_training_assistant > /tmp/backup.sql'
+docker compose cp db:/tmp/backup.sql backups/sticksmart.sql
+```
+
+```powershell
+docker compose cp backups/sticksmart.sql db:/tmp/restore.sql
+docker compose exec db sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot < /tmp/restore.sql'
+```
+
+**Tested (Dec 8, 2026, Docker on macOS):**
+1. Made a workout and started a session.
+2. Backed up.
+3. Made a second workout.
+4. Wiped the database with `docker compose down -v` and started it again. The
+   guest's login was gone (401).
+5. Restored.
+
+The same guest could log in again, and the first workout and session were back.
+The workout made after the backup was gone, as expected. The Windows commands
+above were run the same way and gave the same result.
+
 ---
 
 ## Other ways to run it
