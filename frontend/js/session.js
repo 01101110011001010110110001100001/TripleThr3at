@@ -138,14 +138,14 @@ async function createBackendSession(names, config) {
     const local = configureDrill(getDrill(name), config[name]);
     const drill = drills.find(d => d.name === local?.name);
     if (!drill || !local) throw new Error("Unknown drill: " + name);
-    return { drill_id: drill.drill_id, target_seconds: local.activeSeconds };
+    return { drill_id: drill.drill_id, target_seconds: local.activeSeconds, target_reps: local.targetCount };
   });
   const saved = await saveWorkout("Training Workout", steps);
   console.info("StickSmart: workout saved", saved.workout_id);
   const session = await startSession(saved.workout_id);
   backendSession = session.session_id;
   console.info("StickSmart: session started", backendSession);
-  if (s.mode === "camera") attachSession(backendSession, { running, cue: ingestTrackingEvent });
+  if (s.mode === "camera") attachSession(backendSession, { running, cue: ingestTrackingEvent, step: () => running() && s.phase === "active" ? s.index + 1 : 0 });
 }
 
 function syncSession(action, body = null) {
@@ -564,7 +564,7 @@ export function setCameraMode(on) {
     openCamera();
     // Attaches as soon as the camera opens; before the backend session exists,
     // startBackend attaches it instead.
-    if (backendSession !== null) attachSession(backendSession, { running, cue: ingestTrackingEvent });
+    if (backendSession !== null) attachSession(backendSession, { running, cue: ingestTrackingEvent, step: () => running() && s.phase === "active" ? s.index + 1 : 0 });
   } else if (s.mode === "camera") {
     s.mode = "timer";
     endTracking();

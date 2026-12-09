@@ -52,6 +52,7 @@ let canvas = null;
 let overlayCanvas = null; // the skeleton drawn over the preview
 let sessionId = null;
 let shouldSend = () => false;
+let currentStep = () => 0;
 let onCue = () => {};
 let loopTimer = null;
 let failures = 0;
@@ -153,14 +154,15 @@ export async function openCamera() {
 }
 
 // Once the backend session exists: start its engine and the frame loop.
-export async function attachSession(id, { running, cue }) {
+export async function attachSession(id, { running, cue, step = () => 0 }) {
   if (!stream) {
     // Still waiting on the camera permission prompt: attach once it opens.
-    if (t.state === "starting") pendingAttach = { id, opts: { running, cue } };
+    if (t.state === "starting") pendingAttach = { id, opts: { running, cue, step } };
     return;
   }
   sessionId = id;
   shouldSend = running;
+  currentStep = step;
   onCue = cue;
   failures = 0;
   restarted = false;
@@ -203,7 +205,8 @@ async function sendFrame(run) {
     return;
   }
   try {
-    const result = await sendTrackingFrame(sessionId, jpeg);
+    const step = currentStep();
+    const result = await sendTrackingFrame(sessionId, jpeg, step);
     if (run !== generation) return;
     failures = 0;
     if (!result.skipped) {
@@ -212,6 +215,13 @@ async function sendFrame(run) {
       drawOverlay(t.overlay);
       const sentence = setupNeeds(t.overlay);
       t.message = sentence || statusMessage(result.status);
+      const d = result.drill_tracking;
+      if (d && step === currentStep()) {
+        const progress = d.target_repetitions == null
+          ? `${Math.floor(d.head_up_seconds)}/${d.target_seconds}s head up while moving puck`
+          : `${d.repetitions_completed}/${d.target_repetitions} estimated ${d.measurement_type}`;
+        t.message += ` · Set ${step}: ${progress}${d.set_completed ? " · target reached" : ""}`;
+      }
       announceSetup(sentence, result.status);
       result.cues.forEach((c) => onCue(c));
       changed();

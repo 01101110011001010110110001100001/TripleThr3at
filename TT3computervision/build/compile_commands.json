@@ -1,0 +1,44 @@
+[
+{
+  "directory": "/Users/pbkem/Desktop/TripleThr3at-main/TT3computervision/build",
+  "command": "/usr/bin/c++  -I/Users/pbkem/Desktop/TripleThr3at-main/TT3computervision -I/opt/homebrew/opt/onnxruntime/include -isystem /opt/homebrew/Cellar/opencv@4/4.14.0_11/include/opencv4 -O3 -DNDEBUG -std=c++20 -arch arm64 -fPIC -o CMakeFiles/vision_core.dir/pose_tracking.cpp.o -c /Users/pbkem/Desktop/TripleThr3at-main/TT3computervision/pose_tracking.cpp",
+  "file": "/Users/pbkem/Desktop/TripleThr3at-main/TT3computervision/pose_tracking.cpp",
+  "output": "CMakeFiles/vision_core.dir/pose_tracking.cpp.o"
+},
+{
+  "directory": "/Users/pbkem/Desktop/TripleThr3at-main/TT3computervision/build",
+  "command": "/usr/bin/c++  -I/Users/pbkem/Desktop/TripleThr3at-main/TT3computervision -I/opt/homebrew/opt/onnxruntime/include -isystem /opt/homebrew/Cellar/opencv@4/4.14.0_11/include/opencv4 -O3 -DNDEBUG -std=c++20 -arch arm64 -fPIC -o CMakeFiles/vision_core.dir/training_zone.cpp.o -c /Users/pbkem/Desktop/TripleThr3at-main/TT3computervision/training_zone.cpp",
+  "file": "/Users/pbkem/Desktop/TripleThr3at-main/TT3computervision/training_zone.cpp",
+  "output": "CMakeFiles/vision_core.dir/training_zone.cpp.o"
+},
+{
+  "directory": "/Users/pbkem/Desktop/TripleThr3at-main/TT3computervision/build",
+  "command": "/usr/bin/c++  -I/Users/pbkem/Desktop/TripleThr3at-main/TT3computervision -I/opt/homebrew/opt/onnxruntime/include -isystem /opt/homebrew/Cellar/opencv@4/4.14.0_11/include/opencv4 -O3 -DNDEBUG -std=c++20 -arch arm64 -fPIC -o CMakeFiles/vision_core.dir/calibration.cpp.o -c /Users/pbkem/Desktop/TripleThr3at-main/TT3computervision/calibration.cpp",
+  "file": "/Users/pbkem/Desktop/TripleThr3at-main/TT3computervision/calibration.cpp",
+  "output": "CMakeFiles/vision_core.dir/calibration.cpp.o"
+},
+{
+  "directory": "/Users/pbkem/Desktop/TripleThr3at-main/TT3computervision/build",
+  "command": "/usr/bin/c++  -I/Users/pbkem/Desktop/TripleThr3at-main/TT3computervision -I/opt/homebrew/opt/onnxruntime/include -isystem /opt/homebrew/Cellar/opencv@4/4.14.0_11/include/opencv4 -O3 -DNDEBUG -std=c++20 -arch arm64 -fPIC -o CMakeFiles/vision_core.dir/puck_tracking.cpp.o -c /Users/pbkem/Desktop/TripleThr3at-main/TT3computervision/puck_tracking.cpp",
+  "file": "/Users/pbkem/Desktop/TripleThr3at-main/TT3computervision/puck_tracking.cpp",
+  "output": "CMakeFiles/vision_core.dir/puck_tracking.cpp.o"
+},
+{
+  "directory": "/Users/pbkem/Desktop/TripleThr3at-main/TT3computervision/build",
+  "command": "/usr/bin/c++  -I/Users/pbkem/Desktop/TripleThr3at-main/TT3computervision -I/opt/homebrew/opt/onnxruntime/include -isystem /opt/homebrew/Cellar/opencv@4/4.14.0_11/include/opencv4 -O3 -DNDEBUG -std=c++20 -arch arm64 -fPIC -o CMakeFiles/vision_core.dir/vision_engine.cpp.o -c /Users/pbkem/Desktop/TripleThr3at-main/TT3computervision/vision_engine.cpp",
+  "file": "/Users/pbkem/Desktop/TripleThr3at-main/TT3computervision/vision_engine.cpp",
+  "output": "CMakeFiles/vision_core.dir/vision_engine.cpp.o"
+},
+{
+  "directory": "/Users/pbkem/Desktop/TripleThr3at-main/TT3computervision/build",
+  "command": "/usr/bin/c++  -I/Users/pbkem/Desktop/TripleThr3at-main/TT3computervision -I/opt/homebrew/opt/onnxruntime/include -isystem /opt/homebrew/Cellar/opencv@4/4.14.0_11/include/opencv4 -O3 -DNDEBUG -std=c++20 -arch arm64 -o CMakeFiles/pose_tracking.dir/main.cpp.o -c /Users/pbkem/Desktop/TripleThr3at-main/TT3computervision/main.cpp",
+  "file": "/Users/pbkem/Desktop/TripleThr3at-main/TT3computervision/main.cpp",
+  "output": "CMakeFiles/pose_tracking.dir/main.cpp.o"
+},
+{
+  "directory": "/Users/pbkem/Desktop/TripleThr3at-main/TT3computervision/build",
+  "command": "/usr/bin/c++ -Dtriplethr3at_cv_EXPORTS -I/Users/pbkem/Desktop/TripleThr3at-main/TT3computervision -I/opt/homebrew/opt/onnxruntime/include -isystem /opt/anaconda3/envs/tt3-yolo/include/python3.11 -isystem /Users/pbkem/Desktop/TripleThr3at-main/backend/.venv/lib/python3.11/site-packages/pybind11/include -isystem /opt/homebrew/Cellar/opencv@4/4.14.0_11/include/opencv4 -O3 -DNDEBUG -std=c++20 -arch arm64 -fPIC -fvisibility=hidden -flto -o CMakeFiles/triplethr3at_cv.dir/python_bindings.cpp.o -c /Users/pbkem/Desktop/TripleThr3at-main/TT3computervision/python_bindings.cpp",
+  "file": "/Users/pbkem/Desktop/TripleThr3at-main/TT3computervision/python_bindings.cpp",
+  "output": "CMakeFiles/triplethr3at_cv.dir/python_bindings.cpp.o"
+}
+]

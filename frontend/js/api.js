@@ -124,8 +124,8 @@ export async function stopTracking(sessionId) {
 
 // One camera frame (a JPEG blob). Not through request(): the body is an image,
 // and a stale token here means tracking must be started again, not a new guest.
-export async function sendTrackingFrame(sessionId, jpeg) {
-    const response = await fetch(`${API}/sessions/${sessionId}/tracking/frame`, {
+export async function sendTrackingFrame(sessionId, jpeg, step = 0) {
+    const response = await fetch(`${API}/sessions/${sessionId}/tracking/frame?step=${step}`, {
         signal: AbortSignal.timeout(5000),
         method: "POST",
         headers: {
