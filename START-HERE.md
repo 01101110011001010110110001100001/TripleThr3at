@@ -23,7 +23,7 @@ about **10 GB of free disk space** and an internet connection for the first star
 
 ## Step 2. Unzip the folder
 
-1. Double-click the ZIP file. You get a folder named like `TripleThr3at-1.3.1`.
+1. Double-click the ZIP file. You get a folder named like `TripleThr3at-1.3.2`.
 2. Move that folder somewhere easy to find, such as your **Desktop**.
 
 ## Step 3. Open a command window in the folder
