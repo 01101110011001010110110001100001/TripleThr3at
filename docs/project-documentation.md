@@ -391,10 +391,10 @@ localStorage.
   shoulder-widths below it, and ends when it comes back within 0.18. The two different values stop the
   warning from flickering.
 - **Rep estimates** come from `DrillTracker`:
-  - loops from the puck's path for Figure Eight;
-  - side-to-side movement of the body for Edgework;
-  - changes in the puck's direction for Quick Hands;
-  - seconds with the head up for the Head-Up Challenge.
+    - loops from the puck's path for Figure Eight;
+    - side-to-side movement of the body for Edgework;
+    - changes in the puck's direction for Quick Hands;
+    - seconds with the head up for the Head-Up Challenge.
 - **Puck and zone cues** are built but switched off (`ZONE_CUES = False` in
   `backend/tracking.py`) until they've been checked with a real puck.
 
@@ -687,8 +687,8 @@ The changes were:
 - **A complete player journey.** You can plan, train, pause, finish and review a
   workout on a laptop or a phone, with or without the camera.
 - **Clear ownership.** Each of us owned an area end to end, and one branch and
-  pull request per issue kept the history readable (45 commits on `main`, 33 merged
-  pull requests).
+  pull request per issue kept the history readable (53 commits on `main`, 41 merged
+  pull requests by December 9).
 - **Honest measurement.** Every number the app shows is either measured or
   labelled as an estimate. Timer-only mode is a full product, not an error
   screen.
