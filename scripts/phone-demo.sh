@@ -116,17 +116,16 @@ start_wifi() {
     sleep 1
   done
   echo
-  echo "✓ Open this on your phone (same Wi-Fi or hotspot as this computer):"
+  echo "✓ On your phone (same Wi-Fi or hotspot as this computer), open:"
   echo
-  echo "     https://$ip:8443"
+  echo "     http://$ip:8081"
   echo
-  echo "  First time on a phone, trust this computer once:"
-  echo "   1. On the phone open  http://$ip:8081  and allow the download."
-  echo "   2. iPhone: Settings → Profile Downloaded → Install."
-  echo "      Then Settings → General → About → Certificate Trust Settings →"
-  echo "      turn on \"StickSmart demo\"."
+  echo "  It has two buttons:"
+  echo "   1. Install certificate (first time on a phone only). iPhone: then"
+  echo "      Settings → Profile Downloaded → Install, and Settings → General →"
+  echo "      About → Certificate Trust Settings → turn on \"StickSmart demo\"."
   echo "      Android: Settings → Security → Install a certificate → CA certificate."
-  echo "  Without it the phone warns the page isn't private, and may block the camera."
+  echo "   2. Open StickSmart (https://$ip:8443)."
   echo
   echo "  Close it afterwards: ./scripts/phone-demo.sh stop"
 }
