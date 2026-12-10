@@ -126,7 +126,7 @@ export function renderVoiceInner() {
         ? `<p class="voice-err"><span class="coach-glyph" aria-hidden="true">${CUE.unavailable.glyph}</span> Microphone access was blocked — touch controls still work.</p>`
         : ""
     }
-    <p class="voice-note"><span class="coach-glyph" aria-hidden="true">ⓘ</span> Touch always works. “End” by voice opens a confirmation first, so a misheard word never ends your session.</p>`;
+    <p class="voice-note voice-note--extra"><span class="coach-glyph" aria-hidden="true">ⓘ</span> Touch always works. “End” by voice opens a confirmation first, so a misheard word never ends your session.</p>`;
 }
 
 // Voice panel wrapper. aria-live="off" so recognition status chatter never
@@ -283,6 +283,11 @@ function ready(st) {
             }</p>`
       }
 
+      <div class="ready-actions">
+        <button type="button" class="btn btn--primary large-start" data-action="start-countdown">Start 3-Second Touch Countdown</button>
+        <button type="button" class="btn btn--secondary skip-drill-ready" data-action="skip-drill">${skipLabel(st)}</button>
+      </div>
+
       ${demoToggle(st)}
 
       <div class="audio-pref">
@@ -292,9 +297,6 @@ function ready(st) {
       </div>
 
       ${renderVoice()}
-
-      <button type="button" class="btn btn--primary large-start" data-action="start-countdown">Start 3-Second Touch Countdown</button>
-      <button type="button" class="btn btn--secondary skip-drill-ready" data-action="skip-drill">${skipLabel(st)}</button>
     </section>`;
 }
 
