@@ -31,6 +31,8 @@ services:
       DB_USER: root
       DB_PASSWORD: sticksmart
       DB_NAME: hockey_training_assistant
+      # TT3_DEBUG_HEAD=1 docker compose up: log each frame's head reading
+      TT3_DEBUG_HEAD: ${TT3_DEBUG_HEAD:-}
     ports:
       - "8000:8000"
     depends_on:

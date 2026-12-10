@@ -718,9 +718,10 @@ void VisionEngine::updateHeadTracking(
 
     head.pitchDelta.confidence = confidence;
 
-    // Separate thresholds prevent warning flickering
+    // How far the nose has dropped toward the shoulder line since the neutral
+    // reference, in shoulder widths. Separate thresholds prevent flickering.
     const float threshold =
-        headWasDown_ ? 0.07f : 0.13f;
+        headWasDown_ ? 0.08f : 0.15f;
 
     const bool down =
         delta >= threshold;

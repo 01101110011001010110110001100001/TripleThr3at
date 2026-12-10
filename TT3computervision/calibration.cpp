@@ -46,8 +46,8 @@ void Calibration::updateHeadReference(
 
     const auto& ratio = pose.headPitchRatio;
 
-    // Requires good light, a detected player and a confident face reading
-    // (nose and both eyes)
+    // Requires good light, a detected player and a confident head reading
+    // (nose and both shoulders)
     if (!measurements_.lightingAcceptable ||
         !pose.detected ||
         !ratio.available() ||

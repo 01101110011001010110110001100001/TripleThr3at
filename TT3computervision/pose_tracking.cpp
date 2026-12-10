@@ -820,7 +820,12 @@ void PoseTracker::draw(
     }
 }
 
-// Estimate downward orientation using facial landmarks
+// Estimate how far the head is tipped down: the nose's height above the
+// shoulder line, in shoulder widths (larger = lower). Looking down brings the
+// nose toward the shoulders; turning the head left or right leaves its height
+// alone, so a sideways glance is not read as head-down. Needs only the nose
+// and both shoulders, which stay detected when the face tips away from the
+// camera (the eyes often do not).
 Measurement<float> PoseTracker::calculateHeadPitchRatio(
     const PoseMeasurements& pose
 ) const
@@ -833,70 +838,60 @@ Measurement<float> PoseTracker::calculateHeadPitchRatio(
         return result;
     }
 
+    // Nose (0) and both shoulders (5, 6)
+    const int needed[] = {0, 5, 6};
+    const float minimum[] = {0.40f, 0.50f, 0.50f};
+
     float confidence = 1.0f;
 
-    // Require reliable nose and both eyes
-    for (int i = 0; i < 3; ++i) {
+    for (int n = 0; n < 3; ++n) {
 
-        if (!j[i].visible ||
-            !std::isfinite(j[i].confidence) ||
-            j[i].confidence < 0.40f ||
-            !std::isfinite(j[i].position.x) ||
-            !std::isfinite(j[i].position.y)) {
+        const auto& point = j[needed[n]];
+
+        if (!point.visible ||
+            !std::isfinite(point.confidence) ||
+            point.confidence < minimum[n] ||
+            !std::isfinite(point.position.x) ||
+            !std::isfinite(point.position.y)) {
 
             return result;
         }
 
-        confidence = std::min(
-            confidence,
-            j[i].confidence
-        );
+        confidence = std::min(confidence, point.confidence);
     }
 
-    // Calculate facial reference points
-    const auto eyes =
-        (j[1].position + j[2].position) * 0.5f;
+    const cv::Point2f shoulders =
+        (j[5].position + j[6].position) * 0.5f;
 
-    auto axis =
-        j[2].position - j[1].position;
+    cv::Point2f axis =
+        j[6].position - j[5].position;
 
     const float width =
-        static_cast<float>(
-            cv::norm(axis)
-        );
+        static_cast<float>(cv::norm(axis));
 
-    // Reject faces that are too small
-    if (width < 5.0f) {
-
+    // Too far away, or turned side-on to the camera
+    if (width < 20.0f) {
         return result;
     }
 
-    // Normalize facial orientation
     axis *= 1.0f / width;
 
     if (axis.x < 0) {
         axis *= -1.0f;
     }
 
-    // Reject excessive sideways tilt or rotation
-    if (std::abs(axis.x) < 0.85f ||
-        std::abs(
-            (j[0].position - eyes).dot(axis)
-        ) > 0.45f * width) {
-
+    // Reject a strongly tilted body
+    if (axis.x < 0.85f) {
         return result;
     }
 
-    // Calculate downward facial direction
-    const cv::Point2f down(
-        -axis.y,
-        axis.x
-    );
+    // Image "down", perpendicular to the shoulder line
+    const cv::Point2f down(-axis.y, axis.x);
 
-    // Normalize nose displacement using eye width
+    // Nose sits above the shoulders, so this is negative; it rises toward 0
+    // as the head tips down.
     result.value =
-        (j[0].position - eyes).dot(down) /
-        width;
+        (j[0].position - shoulders).dot(down) / width;
 
     result.confidence = confidence;
 

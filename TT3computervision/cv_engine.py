@@ -4,6 +4,8 @@ from typing import Any
 
 import numpy as np
 
+from drill_tracking import DrillTracker
+
 
 # Project directories
 ROOT = Path(__file__).resolve().parent
@@ -37,6 +39,7 @@ class CVEngine:
         puck_model_path: str | Path = PUCK_MODEL
     ):
 
+        self._drill_tracker = None
         pose_model = Path(pose_model_path).resolve()
         puck_model = Path(puck_model_path).resolve()
 
@@ -73,7 +76,7 @@ class CVEngine:
                 "Frame must be a NumPy array."
             )
 
-        return self._engine.process_frame(frame)
+        return self._with_drill(self._engine.process_frame(frame))
 
     # Process JPEG or PNG image bytes
     def process_encoded_frame(
@@ -91,9 +94,9 @@ class CVEngine:
                 "Encoded frame cannot be empty."
             )
 
-        return self._engine.process_encoded_frame(
+        return self._with_drill(self._engine.process_encoded_frame(
             image
-        )
+        ))
 
     # Process frame with visual tracking overlays
     def process_frame_with_overlay(
@@ -106,14 +109,19 @@ class CVEngine:
                 "Frame must be a NumPy array."
             )
 
-        return self._engine.process_frame_with_overlay(
+        result = self._engine.process_frame_with_overlay(
             frame
         )
+        self._with_drill(result["measurements"])
+        return result
 
     # Retrieve latest computer vision measurements
     def get_measurements(self) -> dict[str, Any]:
 
-        return self._engine.measurements()
+        result = self._engine.measurements()
+        if self._drill_tracker is not None:
+            result["drill_tracking"] = self._drill_tracker.snapshot()
+        return result
 
     # Retrieve pose measurements
     def get_pose(self) -> dict[str, Any]:
@@ -159,6 +167,23 @@ class CVEngine:
     def reset(self) -> None:
 
         self._engine.reset()
+        self._drill_tracker = None
+
+    # Optional drill tracking; existing callers remain unchanged.
+    def start_drill(self, drill, target_reps=None, target_seconds=240):
+        self._drill_tracker = DrillTracker(drill, target_reps, target_seconds)
+
+    def pause_drill(self, paused=True):
+        if self._drill_tracker is not None:
+            self._drill_tracker.pause(paused)
+
+    def get_drill_tracking(self):
+        return self._drill_tracker.snapshot() if self._drill_tracker else None
+
+    def _with_drill(self, measurements):
+        if self._drill_tracker is not None:
+            measurements["drill_tracking"] = self._drill_tracker.update(measurements)
+        return measurements
 
     # Retrieve engine status
     def get_status(self) -> dict[str, Any]:

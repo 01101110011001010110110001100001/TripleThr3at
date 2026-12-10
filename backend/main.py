@@ -294,7 +294,7 @@ def start_tracking(sid:int,player:int=Depends(guest),authorization:str=Header(de
 
 # Frames skip the database: the token is checked against the one that started tracking.
 @app.post('/sessions/{sid}/tracking/frame')
-async def tracking_frame(sid:int,request:Request,authorization:str=Header(default='')):
+async def tracking_frame(sid:int,request:Request,authorization:str=Header(default=''), step:int=Query(0,ge=0,le=100)):
     started_by=tracking.owner(sid)
     if not started_by or not authorization.startswith('Bearer ') or not secrets.compare_digest(started_by,digest(authorization[7:])):
         raise HTTPException(404,'Tracking not started for this session')
@@ -306,7 +306,10 @@ async def tracking_frame(sid:int,request:Request,authorization:str=Header(defaul
     if not image or len(image)>tracking.MAX_FRAME_BYTES:
         raise HTTPException(400 if not image else 413,'Frame missing' if not image else 'Frame too large')
     try:
-        return await run_in_threadpool(tracking.process,sid,image)
+        drill = await run_in_threadpool(tracking_drill, sid, step, started_by) if step else None
+        return await run_in_threadpool(tracking.process,sid,image,drill)
+    except HTTPException:
+        raise
     except KeyError as exc:
         raise HTTPException(404,'Tracking not started for this session') from exc
     except Exception as exc:
@@ -318,3 +321,14 @@ def stop_tracking(sid:int,player:int=Depends(guest)):
     with db() as c:
         session(c,sid,player)
     return {'session_id':sid,'totals':tracking.stop(sid)}
+
+
+def tracking_drill(sid, step, token_hash):
+    # Resolve the selected step from the authenticated session, not client targets.
+    with db() as c:
+        c.execute("SELECT ss.sequence_number, d.name, ss.target_seconds, COALESCE(ws.target_reps,d.recommended_reps) AS target_reps FROM session_steps ss JOIN training_sessions ts ON ts.session_id=ss.session_id JOIN guest_tokens gt ON gt.player_id=ts.player_id JOIN drills d ON d.drill_id=ss.drill_id LEFT JOIN workout_sets ws ON ws.workout_id=ts.workout_id AND ws.sequence_number=ss.sequence_number AND ws.drill_id=ss.drill_id WHERE ss.session_id=%s AND ss.sequence_number=%s AND gt.token_hash=%s AND ts.status='active'", (sid,step,token_hash))
+        row=c.fetchone()
+    if row and row['name'] in ('Figure Eight Control','Edgework Circuit','Quick Hands Ladder','Head-Up Challenge'):
+        row['target_reps'] = row['target_reps'] or None
+        return row
+    return None
