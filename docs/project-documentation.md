@@ -5,7 +5,7 @@ Nela Suljic · Kemuel Atayi · Ethan Fountain
 Client: Professor Huang
 
 Source code: <https://github.com/01101110011001010110110001100001/TripleThr3at>
-Release documented here: **v1.2.0** (December 9, 2026)
+Release documented here: **v1.2.1** (December 9, 2026)
 
 ---
 
@@ -24,7 +24,7 @@ Release documented here: **v1.2.0** (December 9, 2026)
 | 7 | Project Retrospective | Project retrospective: timeline |
 | 8 | Project Retrospective | Lessons learned, works cited and AI use |
 
-The digital submission is the GitHub repository at the tag `v1.2.0`. It holds all
+The digital submission is the GitHub repository at the tag `v1.2.1`. It holds all
 source code, every file needed to install the app, and the installation
 instructions (the README's **Run it on your machine** section).
 
@@ -516,7 +516,7 @@ into issues for the next sprint.
 | Dec 1 | Release v1.0.0: one-command local stack |
 | Dec 2–3 | API, MySQL persistence and calibrated head-down detection integrated |
 | Dec 8 | Backend report, deployment, backup and handoff closed. TRI-22 canceled. |
-| Dec 9 | Camera V2, live rep estimates, phone demo, mobile workout layout. Release v1.2.0. |
+| Dec 9 | Camera V2, live rep estimates, phone demo, mobile workout layout. Releases v1.2.0 and v1.2.1 (final submission, with the AI citation). |
 | Dec 10 | Final presentation |
 
 ### Gantt chart
