@@ -1,4 +1,5 @@
 
+
 #include "training_zone.hpp"
 
 #include <opencv2/imgproc.hpp>
@@ -257,20 +258,20 @@ void TrainingZone::update(
 
         // Scale zone using player height and stance
         const float desiredHalfWidth = max(
-            0.50f * height_,
-            0.80f * stanceWidth
+            0.65f * height_,
+            1.00f * stanceWidth
         );
 
         // Limit zone width to camera dimensions
         const float halfWidth = min(
             desiredHalfWidth,
-            0.40f * size.width
+            0.45f * size.width
         );
 
         // Back boundary
         const float top = clamp(
             min(
-                anchor_.y - 0.12f * height_,
+                anchor_.y - 0.16f * height_,
                 min(leftAnkle_.y, rightAnkle_.y)
                     - 0.03f * height_
             ),
@@ -281,7 +282,7 @@ void TrainingZone::update(
         // Front boundary
         const float bottom = clamp(
             max(
-                anchor_.y + 0.20f * height_,
+                anchor_.y + 0.26f * height_,
                 max(leftAnkle_.y, rightAnkle_.y)
                     + 0.03f * height_
             ),

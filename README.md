@@ -66,6 +66,45 @@ and never stored.
 | Camera tracking is off or greyed out | Check the API at <http://localhost:8000/tracking/status>; it should say `"available": true`. |
 | The coach keeps naming a setup problem | Do what it says: step back, add light, or move the camera so your feet and the floor are in view. |
 
+### Demo on a phone
+
+Phones only allow the camera and microphone on trusted `https://` pages, so a
+phone can't use `http://localhost`. With Docker running:
+
+```bash
+./scripts/phone-demo.sh
+```
+
+It prints a link to open on the phone. Everything works through it: saving,
+Progress, camera tracking and voice. Stand the phone 2–3 m away and allow the
+camera. Close the link after the demo:
+
+```bash
+./scripts/phone-demo.sh stop
+```
+
+The script tries two kinds of link:
+
+- **First, a Cloudflare link** (`https://….trycloudflare.com`). It works on any
+  network with no setup, but Cloudflare's free links are rate-limited and are
+  sometimes refused. While it's open, anyone with the link can use the app, and
+  frames pass through Cloudflare.
+- **If Cloudflare refuses, a Wi-Fi link** (`https://<your computer's IP>:8443`).
+  It needs no outside service, and you can ask for it directly with
+  `./scripts/phone-demo.sh wifi`. The phone must be on the same Wi-Fi as the
+  computer, or the computer on the phone's hotspot. School and public Wi-Fi
+  often keep devices apart, so use the hotspot there. The phone has to trust
+  the computer once. The script prints the steps: open
+  `http://<IP>:8081`, install the profile, then on iPhone turn it on in
+  *Settings → General → About → Certificate Trust Settings*. Each computer makes
+  its own certificate in `docker/certs/`, which is never committed.
+
+**Rep estimates:** Kemuel's live rep counting (`TT3computervision/drill_tracking.py`)
+is off by default, because it hasn't been checked against real drills yet and
+nothing about reps is saved. Add `?reps=1` to the address to turn it on, for
+example `http://localhost:8080/?reps=1#/home`. Camera status then shows estimates
+such as "Set 1: 12/20 estimated loops".
+
 ### Backing up and restoring the database
 
 Back up before anything risky, such as `docker compose down -v`, a database

@@ -31,6 +31,8 @@ services:
       DB_USER: root
       DB_PASSWORD: sticksmart
       DB_NAME: hockey_training_assistant
+      # TT3_DEBUG_HEAD=1 docker compose up: log each frame's head reading
+      TT3_DEBUG_HEAD: ${TT3_DEBUG_HEAD:-}
     ports:
       - "8000:8000"
     depends_on:
@@ -41,8 +43,36 @@ services:
     image: nginx:1.27-alpine
     volumes:
       - ./frontend:/usr/share/nginx/html:ro
+      - ./docker/nginx.conf:/etc/nginx/conf.d/default.conf:ro
     ports:
       - "8080:80"
+    depends_on:
+      - api
+
+  # Phone demo only, off unless asked for: ./scripts/phone-demo.sh (or
+  # `docker compose --profile phone up -d`). A free Cloudflare quick tunnel gives
+  # the app a temporary https:// address, which phones need for the camera and
+  # microphone. Anyone with that address can open the app while it runs, and
+  # frames pass through Cloudflare on their way here; stop it after the demo.
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate --url http://web:80
+    profiles: ["phone"]
+    depends_on:
+      - web
+
+  # Phone demo over Wi-Fi, no outside service, off unless asked for:
+  # ./scripts/phone-demo.sh wifi (it makes the certificates first).
+  web-https:
+    image: nginx:1.27-alpine
+    volumes:
+      - ./frontend:/usr/share/nginx/html:ro
+      - ./docker/nginx-https.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./docker/certs:/etc/nginx/certs:ro
+    ports:
+      - "8443:8443"
+      - "8081:8081"
+    profiles: ["wifi"]
     depends_on:
       - api
 

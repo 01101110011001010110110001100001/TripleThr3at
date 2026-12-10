@@ -55,9 +55,9 @@ private:
     static constexpr float nmsThreshold_ = 0.45f;
 
     // Continued tracking configuration
-    static constexpr float maintenanceThreshold_ = 0.30f;
+    static constexpr float maintenanceThreshold_ = 0.25f;
 
-    static constexpr float maximumPredictionSeconds_ = 0.20f;
+    static constexpr float maximumPredictionSeconds_ = 0.35f;
 
     // Previous puck measurements
     cv::Point2f previousPosition_{};

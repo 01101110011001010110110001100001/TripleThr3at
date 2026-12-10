@@ -14,6 +14,7 @@ only about the head (ZONE_CUES keeps the zone and puck cues off).
 
 from __future__ import annotations
 
+import os
 import sys
 import threading
 import time
@@ -74,6 +75,8 @@ class _Session:
     head_warning: bool = False
     player_outside: bool = False
     puck_outside: bool = False
+    drill_sequence: int = 0
+    drill_paused: bool = False
     frames: int = 0
     head_down_warnings: int = 0
     head_down_ms: int = 0  # finished head-down stretches
@@ -135,7 +138,11 @@ def _totals(t: _Session) -> dict:
     }
 
 
-def process(session_id: int, image: bytes) -> dict:
+# Print each frame's head reading (TT3_DEBUG_HEAD=1), for tuning the head-down threshold.
+_DEBUG_HEAD = os.environ.get('TT3_DEBUG_HEAD') == '1'
+
+
+def process(session_id: int, image: bytes, drill=None) -> dict:
     """Run one JPEG/PNG frame through the session's engine; return status + cues."""
     tracked = _sessions.get(session_id)
     if tracked is None:
@@ -145,10 +152,26 @@ def process(session_id: int, image: bytes) -> dict:
     if not tracked.lock.acquire(blocking=False):
         return {'skipped': True, 'status': None, 'cues': []}
     try:
+        # Configure only on a new active workout step; calibration frames never count.
+        if hasattr(tracked.engine, 'start_drill'):
+            if drill and tracked.drill_sequence != drill['sequence_number']:
+                tracked.engine.start_drill(drill['name'], drill['target_reps'], drill['target_seconds'])
+                tracked.drill_sequence = drill['sequence_number']
+                tracked.drill_paused = False
+            if tracked.drill_sequence and tracked.drill_paused != (not bool(drill)):
+                tracked.drill_paused = not bool(drill)
+                tracked.engine.pause_drill(tracked.drill_paused)
         m = tracked.engine.process_encoded_frame(image)
+        if _DEBUG_HEAD:
+            head = m['head_tracking']
+            delta = (head.get('pitch_delta') or {})
+            ratio = (m['pose'].get('head_pitch_ratio') or {})
+            print(f"head: state={head.get('state')} down={head.get('head_down')} "
+                  f"ratio={ratio.get('value')} delta={delta.get('value')} "
+                  f"ref={m['calibration'].get('head_calibrated')}", flush=True)
         tracked.frames += 1
         tracked.last_frame_at = time.monotonic()
-        return {'skipped': False, 'status': _status(m), 'overlay': _overlay(m), 'cues': _cues(tracked, m)}
+        return {'skipped': False, 'status': _status(m), 'overlay': _overlay(m), 'cues': _cues(tracked, m), 'drill_tracking': m.get('drill_tracking') if drill else None}
     finally:
         tracked.lock.release()
 

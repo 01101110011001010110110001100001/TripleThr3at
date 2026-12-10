@@ -33,8 +33,10 @@ void Calibration::resetHeadReference()
 }
 
 // Learn the player's neutral (head-up) position: the average head pitch
-// ratio over a stretch of frames where it holds steady. Independent of the
-// body calibration, so it can finish before or after it.
+// ratio over a stretch of frames where it holds steady. Only once the body
+// calibration has passed, so the player is standing back in full view: learnt
+// earlier, it caught people leaning in to the laptop, a half-down reference
+// that real head drops barely cleared.
 void Calibration::updateHeadReference(
     const PoseMeasurements& pose
 )
@@ -46,10 +48,15 @@ void Calibration::updateHeadReference(
 
     const auto& ratio = pose.headPitchRatio;
 
-    // Requires good light and the full face (nose, eyes, ears)
-    if (!measurements_.lightingAcceptable ||
+    // Requires the body calibration, good light, a detected player and a
+    // confident head reading (nose and both shoulders)
+    if (!measurements_.calibrated ||
+        !measurements_.lightingAcceptable ||
+        !pose.detected ||
         !ratio.available() ||
-        !isfinite(ratio.value.value())) {
+        !isfinite(ratio.value.value()) ||
+        !isfinite(ratio.confidence) ||
+        ratio.confidence < 0.40f) {
 
         resetHeadReference();
 
@@ -495,48 +502,4 @@ void Calibration::draw(cv::Mat& frame) const
         cv::LINE_AA
     );
 
-    // Display lighting measurement
-    const string brightness =
-        "Brightness: " +
-        to_string(
-            static_cast<int>(
-                measurements_.averageBrightness
-            )
-        ) +
-        "/255";
-
-    cv::putText(
-        frame,
-        brightness,
-        cv::Point(10, 95),
-        cv::FONT_HERSHEY_SIMPLEX,
-        0.50,
-        cv::Scalar(255, 255, 255),
-        1,
-        cv::LINE_AA
-    );
-
-    // Display reference player height
-    if (measurements_.calibrated) {
-
-        const string height =
-            "Reference height: " +
-            to_string(
-                static_cast<int>(
-                    measurements_.referenceBodyHeight
-                )
-            ) +
-            " px";
-
-        cv::putText(
-            frame,
-            height,
-            cv::Point(10, 120),
-            cv::FONT_HERSHEY_SIMPLEX,
-            0.50,
-            cv::Scalar(255, 255, 255),
-            1,
-            cv::LINE_AA
-        );
-    }
 }
