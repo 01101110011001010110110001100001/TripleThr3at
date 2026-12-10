@@ -229,3 +229,6 @@ backend_backup/
 
 # Database backups (contain user data, never commit)
 backups/
+
+# Phone-demo certificates (made per computer by scripts/phone-demo.sh)
+docker/certs/

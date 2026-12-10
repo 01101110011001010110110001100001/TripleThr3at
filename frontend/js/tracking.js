@@ -38,6 +38,11 @@ let availability = null; // null = unknown, true / false once the backend answer
 let availabilityCheck = null;
 let onChange = () => {};
 
+// Kemuel's live rep estimates are off unless the address has ?reps=1
+// (e.g. http://localhost:8080/?reps=1#/home): they haven't been checked
+// against real drills yet, and nothing about reps is saved.
+const SHOW_REPS = new URLSearchParams(location.search).get("reps") === "1";
+
 const t = {
   state: "off", // off | starting | on | error
   message: "",
@@ -205,7 +210,7 @@ async function sendFrame(run) {
     return;
   }
   try {
-    const step = currentStep();
+    const step = SHOW_REPS ? currentStep() : 0;
     const result = await sendTrackingFrame(sessionId, jpeg, step);
     if (run !== generation) return;
     failures = 0;
