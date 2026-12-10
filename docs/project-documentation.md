@@ -10,7 +10,7 @@ Client: Professor Huang
 
 Source code: <https://github.com/01101110011001010110110001100001/TripleThr3at>
 
-Release documented here: **v1.3.0** (December 9, 2026)
+Release documented here: **v1.3.1** (December 9, 2026)
 
 ---
 
@@ -34,8 +34,8 @@ tabs then starts on a new page.
 | 7 | Project Retrospective | Part 3 title page, then Timeline, Gantt and burndown |
 | 8 | Project Retrospective | Lessons learned, works cited and AI use |
 
-**Digital submission.** The submitted ZIP is the GitHub release **v1.3.0**
-(Releases → v1.3.0 → *Source code (zip)*). It holds all the source code and every
+**Digital submission.** The submitted ZIP is the GitHub release **v1.3.1**
+(Releases → v1.3.1 → *Source code (zip)*). It holds all the source code and every
 file needed to install and run the app, including the camera models. Inside it,
 **START-HERE.md** gives the same step-by-step installation as Tab 1.
 
@@ -126,7 +126,7 @@ and runs everything.
 4. Wait until it says **Engine running**. Leave it open.
 
 **Step 2. Unzip the folder.** Double-click the ZIP. Move the folder it makes
-(named like `TripleThr3at-1.3.0`) to your Desktop.
+(named like `TripleThr3at-1.3.1`) to your Desktop.
 
 **Step 3. Open a command window in the folder.**
 
@@ -620,7 +620,7 @@ material.
 | Dec 1 | Release v1.0.0: one-command local stack |
 | Dec 2–3 | API, MySQL persistence and calibrated head-down detection integrated |
 | Dec 8 | Backend report, deployment, backup and handoff closed. TRI-22 canceled. |
-| Dec 9 | Camera V2, live rep estimates, phone demo, mobile workout layout, final documentation. Release v1.3.0 (final submission). |
+| Dec 9 | Camera V2, live rep estimates, phone demo, mobile workout layout, final documentation. Release v1.3.1 (final submission). |
 | Dec 10 | Final presentation |
 
 ### Gantt chart
@@ -687,8 +687,8 @@ The changes were:
 - **A complete player journey.** You can plan, train, pause, finish and review a
   workout on a laptop or a phone, with or without the camera.
 - **Clear ownership.** Each of us owned an area end to end, and one branch and
-  pull request per issue kept the history readable (53 commits on `main`, 41 merged
-  pull requests by December 9).
+  pull request per issue kept the history readable (more than 50 commits on `main` and
+  40 merged pull requests).
 - **Honest measurement.** Every number the app shows is either measured or
   labelled as an estimate. Timer-only mode is a full product, not an error
   screen.
