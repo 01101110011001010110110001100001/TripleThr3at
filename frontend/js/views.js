@@ -172,7 +172,7 @@ function home() {
         <span>${
           trackingAvailable()
             ? "Camera tracking warns you when your head drops and estimates your reps live during a drill — turn it on in Profile or on any workout screen. Rep estimates aren’t saved to Progress yet."
-            : "Camera-based repetition and technique tracking is not available in this version yet — it is clearly labeled wherever it would appear."
+            : "Camera coaching and live rep estimates need the full app running on your computer (see the README). This version runs timer-only, and the app labels it wherever it matters."
         }</span>
       </p>
     </section>`;

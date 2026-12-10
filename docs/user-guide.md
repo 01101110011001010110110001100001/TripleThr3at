@@ -4,11 +4,11 @@ StickSmart is a web-based hockey training assistant. It gives you guided,
 timer-based stickhandling workouts with large, glove-friendly controls, live
 heads-up reminders, and saved progress — no account required.
 
-> **Scope / honesty:** this release runs in **timer-only mode**. It guides and
-> times your workout and records elapsed time and drill completion. It does
-> **not** use a camera, so it does not measure repetitions or technique. Those
-> arrive with camera tracking in a later update, and the app says so wherever it
-> matters.
+> **Full, current guide:** [project-documentation.md](project-documentation.md)
+> (the binder's User Guide, Technical Manual and Project Retrospective). With the
+> full app running, camera tracking adds head-up coaching and live **estimated**
+> rep counts. On the public site, or with the camera off, StickSmart runs in
+> **timer-only mode** and doesn't measure reps or technique.
 
 ## 1. Getting started
 
@@ -30,7 +30,7 @@ menu button that opens the sidebar as a drawer.
 | Term | What it means in StickSmart |
 |---|---|
 | **Drill** | One exercise (e.g. *Figure Eight Control*), with its own goal, work interval, and technique cue. |
-| **Repetition** | What counts as one rep for that drill (shown on the drill's detail page). *Not auto-counted in timer-only mode.* |
+| **Repetition** | What counts as one rep for that drill (shown on the drill's detail page). *Estimated live with camera tracking; not counted in timer-only mode.* |
 | **Workout** | An ordered **sequence of drills** you complete in one session. |
 | **Rest** | The timed break **between drills** (no rest after the last drill). |
 | **Quality / technique feedback** | The **Live coaching** reminders during a drill (heads-up, posture, "ten seconds left"). In timer-only mode these are time-based reminders, not camera measurements. |

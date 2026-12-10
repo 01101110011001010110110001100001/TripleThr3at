@@ -2,7 +2,8 @@
 
 A web-based hockey training assistant. StickSmart guides and times your
 stickhandling workouts and saves your progress. With your camera on, it watches
-your form live and tells you out loud when your head drops toward the puck.
+your form live, tells you out loud when your head drops toward the puck, and
+estimates your reps as you go.
 
 It's made of:
 - a browser app (HTML, CSS, vanilla JavaScript),
@@ -232,6 +233,9 @@ The Python environment is created by `./scripts/start-local.sh`, or by hand with
 
 ## Documentation
 
+- **[Project documentation](docs/project-documentation.md)**: the binder's User
+  Guide, Technical Manual (architecture, UML, E/R diagram, coding standards) and
+  Project Retrospective (Gantt and burndown charts).
 - [User guide](docs/user-guide.md): setup, terms, building a workout, training,
   progress, settings and limits.
 - [Demo script](docs/demo-script.md): the presentation walkthrough, camera
