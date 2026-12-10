@@ -56,6 +56,7 @@ export const CUE = {
   heads_up: { glyph: "⊙", label: "Heads up", tone: "info" },
   reminder: { glyph: "ⓘ", label: "Reminder", tone: "info" },
   time: { glyph: "◷", label: "Time", tone: "time" },
+  reps: { glyph: "#", label: "Reps", tone: "good" },
   unavailable: { glyph: "⊘", label: "Tracking", tone: "muted" },
 };
 

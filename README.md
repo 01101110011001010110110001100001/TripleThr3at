@@ -99,11 +99,13 @@ The script tries two kinds of link:
   *Settings → General → About → Certificate Trust Settings*. Each computer makes
   its own certificate in `docker/certs/`, which is never committed.
 
-**Rep estimates:** Kemuel's live rep counting (`TT3computervision/drill_tracking.py`)
-is off by default, because it hasn't been checked against real drills yet and
-nothing about reps is saved. Add `?reps=1` to the address to turn it on, for
-example `http://localhost:8080/?reps=1#/home`. Camera status then shows estimates
-such as "Set 1: 12/20 estimated loops".
+**Rep estimates:** with camera tracking on, a live rep counter shows under
+the drill timer (for example *"12 / 80 loops · estimated"*). The coach calls out
+progress every 10 loops or lateral cycles and every 20 touches, for example
+*"10 loops down, 70 to go"*, and says *"Goal reached"* at the target. The counts
+are Kemuel's estimates from the camera (`TT3computervision/drill_tracking.py`)
+and aren't saved to Progress yet. Add `?reps=0` to the address to hide them, for
+example `http://localhost:8080/?reps=0#/home`.
 
 ### Backing up and restoring the database
 

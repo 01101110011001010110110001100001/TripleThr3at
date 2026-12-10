@@ -38,10 +38,16 @@ let availability = null; // null = unknown, true / false once the backend answer
 let availabilityCheck = null;
 let onChange = () => {};
 
-// Kemuel's live rep estimates are off unless the address has ?reps=1
-// (e.g. http://localhost:8080/?reps=1#/home): they haven't been checked
-// against real drills yet, and nothing about reps is saved.
-const SHOW_REPS = new URLSearchParams(location.search).get("reps") === "1";
+// Kemuel's live rep estimates (drill_tracking.py): shown and spoken during
+// camera drills. ?reps=0 in the address turns them off. They are estimates
+// from the camera, and nothing about reps is saved yet.
+const SHOW_REPS = new URLSearchParams(location.search).get("reps") !== "0";
+
+// Spoken milestones: every 10 loops / cycles, every 20 touches (Quick Hands
+// is fast, so every 10 would talk over the drill).
+const MILESTONE = { touches: 20 };
+const MILESTONE_DEFAULT = 10;
+let spokenReps = { step: 0, count: 0, goal: false };
 
 const t = {
   state: "off", // off | starting | on | error
@@ -49,6 +55,7 @@ const t = {
   status: null, // the backend's latest status for a frame
   overlay: null, // what the engine saw in that frame: skeleton, zone, puck, calibration checks
   totals: null, // what the engine measured, once tracking stopped
+  reps: null, // this drill's live rep estimate: { step, count, target, unit, headUp, seconds, done }
 };
 
 let stream = null;
@@ -180,6 +187,8 @@ export async function attachSession(id, { running, cue, step = () => 0 }) {
   }
   if (run !== generation) return;
   t.state = "on";
+  t.reps = null;
+  spokenReps = { step: 0, count: 0, goal: false };
   t.message = "Step back until your whole body is in view.";
   changed();
   loop(run);
@@ -188,6 +197,27 @@ export async function attachSession(id, { running, cue, step = () => 0 }) {
 function loop(run, sentAt = 0) {
   const wait = sentAt ? Math.max(0, FRAME_PERIOD_MS - (performance.now() - sentAt)) : FRAME_PERIOD_MS;
   loopTimer = setTimeout(() => sendFrame(run), wait);
+}
+
+// Say "10 loops down, 70 to go" as the estimate passes each milestone, and
+// "goal reached" once. Head-Up Challenge is timed, so it has no rep count.
+function announceReps(r) {
+  if (r.target == null) return;
+  if (spokenReps.step !== r.step) spokenReps = { step: r.step, count: 0, goal: false };
+  const before = spokenReps.count;
+  if (r.count <= before) return;
+  spokenReps.count = r.count;
+  if (r.done && !spokenReps.goal) {
+    spokenReps.goal = true;
+    onCue({ kind: "reps", text: `Goal reached: ${r.count} ${r.unit}. Great work!` });
+    return;
+  }
+  if (spokenReps.goal) return; // the goal was the last call-out for this drill
+  const every = MILESTONE[r.unit] || MILESTONE_DEFAULT;
+  const mark = Math.floor(r.count / every) * every;
+  if (mark > 0 && mark > before) {
+    onCue({ kind: "reps", text: `${mark} ${r.unit} down, ${Math.max(0, r.target - mark)} to go.` });
+  }
 }
 
 async function sendFrame(run) {
@@ -221,11 +251,17 @@ async function sendFrame(run) {
       const sentence = setupNeeds(t.overlay);
       t.message = sentence || statusMessage(result.status);
       const d = result.drill_tracking;
-      if (d && step === currentStep()) {
-        const progress = d.target_repetitions == null
-          ? `${Math.floor(d.head_up_seconds)}/${d.target_seconds}s head up while moving puck`
-          : `${d.repetitions_completed}/${d.target_repetitions} estimated ${d.measurement_type}`;
-        t.message += ` · Set ${step}: ${progress}${d.set_completed ? " · target reached" : ""}`;
+      if (d && step && step === currentStep()) {
+        t.reps = {
+          step,
+          count: d.repetitions_completed,
+          target: d.target_repetitions,
+          unit: d.measurement_type,
+          headUp: Math.floor(d.head_up_seconds || 0),
+          seconds: d.target_seconds,
+          done: !!d.set_completed,
+        };
+        announceReps(t.reps);
       }
       announceSetup(sentence, result.status);
       result.cues.forEach((c) => onCue(c));

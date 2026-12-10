@@ -51,6 +51,22 @@ function cameraControls(st) {
 }
 
 // The status line under the preview; swapped in place by app.js.
+// The live rep estimate beside the timer (camera drills only). Before the
+// camera has counted anything it shows 0 of the drill's goal.
+export function renderReps(st = null) {
+  const d = st && st.drill;
+  let r = getTracking().reps;
+  if (r && st && r.step !== st.index + 1) r = null; // last drill's count: this one starts at 0
+  if (r && r.target == null) {
+    return `<b class="rep-count">${r.headUp}s</b><span class="rep-of">/ ${r.seconds}s</span><small>HEAD UP WHILE MOVING THE PUCK · ESTIMATED</small>`;
+  }
+  const count = r ? r.count : 0;
+  const target = r ? r.target : d && d.measurement === "repetitions" ? d.targetCount : null;
+  const unit = r ? r.unit : (d && d.targetUnit) || "reps";
+  if (target == null) return "";
+  return `<b class="rep-count">${count}</b><span class="rep-of">/ ${target}</span><small>${escapeHtml(String(unit).toUpperCase())} · ESTIMATED${r && r.done ? " · GOAL REACHED ✓" : ""}</small>`;
+}
+
 export function renderCameraStatus() {
   const c = getTracking();
   const message = escapeHtml(c.message || "");
@@ -193,7 +209,7 @@ export function renderCoach(st) {
       cameraOn(st)
         ? `<p class="coach-note">
       <span class="coach-glyph" aria-hidden="true">${CUE.positive.glyph}</span>
-      Camera tracking — the coach speaks up when your camera sees your head down. The tip above is written guidance, not measured.
+      Camera tracking — the coach speaks up when your camera sees your head down, and calls out your estimated reps every 10. The tip above is written guidance, not measured.
     </p>`
         : `<p class="coach-note">
       <span class="coach-glyph" aria-hidden="true">${CUE.unavailable.glyph}</span>
@@ -342,6 +358,7 @@ function active(st) {
           <div class="active-label">${d.name.toUpperCase()}</div>
           <div class="timer" data-bind="active-remaining" role="timer" aria-live="off">${formatDuration(st.activeRemaining)}</div>
           <div class="timer-caption">ACTIVE TIME REMAINING</div>
+          ${cameraOn(st) ? `<div class="rep-readout" data-bind="rep-count" aria-live="off">${renderReps(st)}</div>` : ""}
         </div>
         <div class="active-diagram">
           ${drillDiagram(d)}
