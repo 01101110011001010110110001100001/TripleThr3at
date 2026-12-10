@@ -1,5 +1,15 @@
-const API = "http://127.0.0.1:8000";
-export const backendEnabled = ["localhost", "127.0.0.1"].includes(location.hostname);
+// Where the API is, by how the app was opened:
+//  - on this computer (localhost): straight to the API on port 8000;
+//  - from a phone on the same Wi-Fi (http://192.168.x.x:8080) or through the
+//    phone-demo tunnel (https://….trycloudflare.com): the Docker web server
+//    passes /api on to the API, so the phone only ever talks to one address;
+//  - anywhere else (GitHub Pages): there is no API, the app runs on its own.
+const host = location.hostname;
+const onThisComputer = ["localhost", "127.0.0.1"].includes(host);
+const onHomeNetwork = /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host) || host.endsWith(".local");
+const throughTunnel = host.endsWith(".trycloudflare.com");
+const API = onThisComputer ? "http://127.0.0.1:8000" : `${location.origin}/api`;
+export const backendEnabled = onThisComputer || onHomeNetwork || throughTunnel;
 const TOKEN_KEY = "sticksmart.guest.token";
 
 // Sends requests to our Python backend.

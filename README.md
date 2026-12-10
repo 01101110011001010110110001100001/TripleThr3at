@@ -66,6 +66,30 @@ and never stored.
 | Camera tracking is off or greyed out | Check the API at <http://localhost:8000/tracking/status>; it should say `"available": true`. |
 | The coach keeps naming a setup problem | Do what it says: step back, add light, or move the camera so your feet and the floor are in view. |
 
+### Demo on a phone
+
+Phones only allow the camera and microphone on `https://` pages, so a phone
+can't use `http://localhost`. With Docker running:
+
+```bash
+./scripts/phone-demo.sh
+```
+
+It prints an `https://….trycloudflare.com` link. Open it on the phone (any
+network, no app to install), allow the camera, and stand the phone 2–3 m away.
+Everything works through it: saving, Progress, camera tracking and voice. The
+link is new each time and works for anyone who has it while it's open, and
+frames pass through Cloudflare on their way to your computer. So close it
+after the demo:
+
+```bash
+./scripts/phone-demo.sh stop
+```
+
+On the same Wi-Fi without the link, `http://<your computer's IP>:8080` also
+works on a phone (Mac: `ipconfig getifaddr en0`), but only without camera and
+voice, since the phone treats a plain `http://` address as insecure.
+
 ### Backing up and restoring the database
 
 Back up before anything risky, such as `docker compose down -v`, a database
