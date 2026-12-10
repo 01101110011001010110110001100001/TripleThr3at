@@ -2300,3 +2300,46 @@ html.pref-reduced-motion .view--session.is-resumed { animation: none; }
 .camera-switch__label b { display: block; }
 .camera-switch__label small { display: block; color: var(--muted); font-size: 0.85rem; }
 .camera-switch + .camera-preview { margin-top: 8px; }
+
+/* =====================================================================
+   Workouts on a phone: no scrolling for the controls
+   ===================================================================== */
+.ready-actions { margin: 6px 0 18px; }
+@media (max-width: 767.98px) {
+  /* A workout gets the whole screen: no page menu along the bottom */
+  body:has(.view--session) .bottom-nav { display: none; }
+  #view:has(.view--session) { padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+
+  /* The controls stay pinned to the bottom of the screen while you train */
+  .ready-actions,
+  .countdown-actions,
+  .active-controls,
+  .rest-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 15;
+    margin: 12px -16px 0;
+    max-width: none;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    background: rgba(245, 247, 248, 0.96);
+    border-top: 1px solid var(--line);
+    backdrop-filter: blur(6px);
+  }
+  .ready-actions .skip-drill-ready { margin-top: 8px; min-height: 44px; }
+
+  /* Pause · Complete · Skip side by side, one row */
+  .active-controls { grid-template-columns: 1fr 1.25fr 1fr; gap: 8px; }
+  .active-controls .large-ctrl { min-width: 0; min-height: 60px; padding: 8px 6px; font-size: 0.92rem; }
+  .active-controls .skip-ctrl { grid-column: auto; }
+  .countdown-actions { gap: 8px; flex-wrap: nowrap; }
+  .countdown-actions .large-ctrl { flex: 1; min-width: 0; min-height: 56px; padding: 8px 6px; }
+  .rest-actions { gap: 8px; }
+  .rest-actions .large-ctrl { min-height: 52px; }
+
+  /* With the camera on, its preview stands in for the instruction diagram */
+  .session-active:has(.camera-preview__frame) .active-diagram { display: none; }
+
+  /* Fine print that repeats what the screen already shows */
+  .voice-note--extra,
+  .audio-pref__note:not(:has(b)) { display: none; }
+}
