@@ -45,8 +45,8 @@ still works, but only in timer-only mode.
 
 - **Do:** Start on **Home**.
 - **Say:** "No account needed — you start as a guest. The note here says exactly
-  what's measured: the camera warns you when your head drops. Footwork, technique
-  and rep counts aren't measured yet, and the app says so instead of faking it."
+  what's measured: the camera warns you when your head drops and estimates your
+  reps live. Rep estimates aren't saved to Progress yet, and the app says so."
 
 ![Home](images/home.jpg)
 
@@ -97,13 +97,19 @@ still works, but only in timer-only mode.
      face on the skeleton turns red, and the coach says *"Head up — eyes forward,
      not down at the puck."*
   5. Lift your head: *"Good — eyes up."*
-  6. Pause once to show timers freeze, resume, then **Complete Drill** into
-     **Rest** and on into the second drill. The camera carries on.
-  7. Finish the workout.
+  6. Point out the **rep counter** under the timer (*"12 / 80 loops · estimated"*).
+     Keep doing loops: every 10 the coach says *"10 loops down, 70 to go"*, and
+     *"Goal reached"* at the target. (Quick Hands calls out every 20 touches.)
+  7. Pause once to show timers freeze, resume, then **Complete Drill** into
+     **Rest** and on into the second drill. The camera carries on, and the rep
+     counter starts again at 0.
+  8. Finish the workout.
 - **Say:** "A quick glance down doesn't trigger it — only a head that stays down.
   And it won't nag: one warning per head-down, and at most one every eight seconds.
-  The written tip on screen is guidance; what it *speaks* is what the camera
-  measured."
+  The rep count is Kem's estimate from the puck's path (loops), the player's
+  side-to-side movement (edgework) and puck direction changes (touches): it's an
+  estimate, so we label it one. The written tip on screen is guidance; what it
+  *speaks* is what the camera measured."
 
 ![Guided session — active drill](images/session-active.jpg)
 
@@ -123,8 +129,8 @@ still works, but only in timer-only mode.
 - **Do:** Open **Progress**. Show the latest-workout summary, this week / last 30
   days, the streak, the focus-balance bars and a recommendation.
 - **Say:** "Built from **real saved sessions**, not demo data. Reps still show
-  **'Not measured'** — the camera doesn't count reps yet, and that's different
-  from zero. Recommendations are simple rules that **cite the activity they're
+  **'Not measured'** here — the live estimates aren't saved yet, and 'not
+  measured' is different from zero. Saving them is next. Recommendations are simple rules that **cite the activity they're
   based on**."
 
 ![Progress](images/progress.jpg)

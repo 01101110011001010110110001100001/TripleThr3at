@@ -7,7 +7,7 @@
 
 import { refreshDatabasePanel, resetGuestData } from "./databaseviews.js";
 import { renderView } from "./views.js";
-import { renderCoach, coachAnnouncement, renderVoiceInner, renderCameraStatus } from "./sessionviews.js";
+import { renderCoach, coachAnnouncement, renderVoiceInner, renderCameraStatus, renderReps } from "./sessionviews.js";
 import {
   checkTrackingAvailable,
   trackingAvailable,
@@ -227,6 +227,14 @@ onTrackingChange(() => {
   if (el && el.dataset.rendered !== html) {
     el.innerHTML = html;
     el.dataset.rendered = html;
+  }
+  const reps = viewEl.querySelector('[data-bind="rep-count"]');
+  if (reps && getTracking().reps) {
+    const repsHtml = renderReps();
+    if (reps.dataset.rendered !== repsHtml) {
+      reps.innerHTML = repsHtml;
+      reps.dataset.rendered = repsHtml;
+    }
   }
 });
 checkTrackingAvailable();

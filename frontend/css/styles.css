@@ -2343,3 +2343,15 @@ html.pref-reduced-motion .view--session.is-resumed { animation: none; }
   .voice-note--extra,
   .audio-pref__note:not(:has(b)) { display: none; }
 }
+
+/* Live rep estimate beside the timer (camera drills) */
+.rep-readout { margin-top: 12px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+.rep-readout .rep-count {
+  font-size: clamp(2.4rem, 11vw, 3.6rem);
+  font-weight: 900;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--blue-strong, #1f5fbf);
+}
+.rep-readout .rep-of { font-size: 1.4rem; font-weight: 800; color: var(--muted); font-variant-numeric: tabular-nums; }
+.rep-readout small { flex-basis: 100%; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.1em; color: var(--muted); }

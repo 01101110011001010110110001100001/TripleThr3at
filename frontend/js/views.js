@@ -171,7 +171,7 @@ function home() {
         <b>Timers, navigation, guided sessions, optional voice, and saved progress all work in this demo.</b>
         <span>${
           trackingAvailable()
-            ? "Camera tracking warns you when your head drops during a drill — turn it on in Profile or on any workout screen. Footwork, technique and repetition counts aren’t measured yet."
+            ? "Camera tracking warns you when your head drops and estimates your reps live during a drill — turn it on in Profile or on any workout screen. Rep estimates aren’t saved to Progress yet."
             : "Camera-based repetition and technique tracking is not available in this version yet — it is clearly labeled wherever it would appear."
         }</span>
       </p>
@@ -753,7 +753,7 @@ function progress() {
         ${recList}
       </section>
 
-      <p class="note"><span>${icon.info} These are real metrics from your guided sessions: elapsed time and drill completion. Camera tracking’s head-down warnings show on each workout’s summary; repetition counts aren’t measured yet.</span></p>
+      <p class="note"><span>${icon.info} These are real metrics from your guided sessions: elapsed time and drill completion. Camera tracking’s head-down warnings show on each workout’s summary; live rep estimates show during camera drills but aren’t saved here yet.</span></p>
     </section>`;
 }
 
