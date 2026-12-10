@@ -249,3 +249,13 @@ The Python environment is created by `./scripts/start-local.sh`, or by hand with
   final GUI validation results (keyboard, glove use, colour-blind cues).
 - To point a custom domain at the live site:
   [docs/custom-domain-setup.md](docs/custom-domain-setup.md).
+
+## AI assistance
+
+Parts of this project's code, tests and documentation were written with help
+from **Claude Opus 5.5** (Anthropic), used through Claude Code, in November and
+December 2026. Commits it helped write carry a `Co-Authored-By: Claude` line.
+The team reviewed and tested all of it before merging.
+
+Anthropic. *Claude Opus 5.5*. Large language model, Nov.–Dec. 2026,
+claude.com/claude-code. Accessed 9 Dec. 2026.

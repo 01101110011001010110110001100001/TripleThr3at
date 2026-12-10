@@ -22,7 +22,7 @@ Release documented here: **v1.2.0** (December 9, 2026)
 | 5 | Technical Manual | Database (E/R diagram) |
 | 6 | Technical Manual | Coding standards and code map |
 | 7 | Project Retrospective | Project retrospective: timeline |
-| 8 | Project Retrospective | Lessons learned |
+| 8 | Project Retrospective | Lessons learned, works cited and AI use |
 
 The digital submission is the GitHub repository at the tag `v1.2.0`. It holds all
 source code, every file needed to install the app, and the installation
@@ -634,3 +634,22 @@ The changes were:
 2. Save each drill's rep count with the session and show it on Progress.
 3. Turn on puck and zone cues after testing with a real puck.
 4. Add accounts, cross-device sync and coach access. The tables already exist.
+
+---
+
+## Works cited and AI assistance
+
+**AI use statement.** The team used **Claude Opus 5.5** (Anthropic), through
+Claude Code, as a coding assistant from November to December 2026. It helped
+write, debug and test the app's code, and helped draft this documentation, its
+diagrams and the presentation slides. Commits it helped write carry a
+`Co-Authored-By: Claude` line in the git history. The team reviewed, ran and
+tested everything before merging, and is responsible for the final work.
+
+- Anthropic. *Claude Opus 5.5*. Large language model, used through Claude Code
+  to help write, test and document the project's code, Nov.–Dec. 2026,
+  claude.com/claude-code. Accessed 9 Dec. 2026.
+- Triple Thr3at. *TripleThr3at*. GitHub,
+  github.com/01101110011001010110110001100001/TripleThr3at. Accessed 9 Dec. 2026.
+- "Consolidated Client Meeting Notes." Senior Project, 8–15 Sept. 2026, Google
+  Docs. Accessed 9 Dec. 2026.
