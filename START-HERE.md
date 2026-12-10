@@ -4,7 +4,8 @@ This folder is the complete StickSmart app: every file and all the source code.
 You don't need to install Python, MySQL or a compiler. One free program,
 **Docker Desktop**, builds and runs everything for you.
 
-Time needed: about 15 minutes the first time, most of it waiting.
+Time needed: about 15 minutes the first time, most of it waiting. You need
+about **10 GB of free disk space** and an internet connection for the first start.
 
 ---
 
@@ -59,9 +60,9 @@ Open **Chrome** (or Edge, Firefox or Safari) and go to:
 
 > **http://localhost:8080**
 
-StickSmart opens on the **Home** page. At the bottom of Home it should say
-**Database connected**. If it says **Database unavailable**, wait 10 seconds and
-reload the page.
+StickSmart opens on the **Home** page. To check that everything is connected,
+click **Training**: the box at the top should say **Database connected**. If it
+says **Database unavailable**, wait 10 seconds and reload the page.
 
 To try a workout: **Training → Quick Hands Builder → Review Workout → Choose
 Training Mode → Start.** To use the camera, turn on **Camera tracking** on that

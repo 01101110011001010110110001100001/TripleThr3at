@@ -97,7 +97,7 @@ steps, and a moving diagram.
 
 ### What you need
 
-- A Mac or Windows computer (Linux works too) with about 5 GB of free space and
+- A Mac or Windows computer (Linux works too) with about 10 GB of free space and
   an internet connection for the first start.
 - A recent browser: Chrome, Edge, Firefox or Safari.
 - For camera coaching, a webcam, and 2–3 m (7–10 ft) of floor space with light
@@ -141,8 +141,10 @@ ready when the text stops scrolling for about 10 seconds. Leave this window
 open: closing it stops StickSmart.
 
 **Step 5. Open the app.** In your browser, go to **http://localhost:8080**.
-StickSmart opens on Home as a **Guest**; there's nothing to sign up for. If the
-page says **Database unavailable**, wait 10 seconds and reload.
+StickSmart opens on Home as a **Guest**; there's nothing to sign up for. To
+check that it's connected, click **Training**: the box at the top should say
+**Database connected**. If it says **Database unavailable**, wait 10 seconds and
+reload.
 
 **Later:** to stop, press **Ctrl + C** in the command window. To start again, do
 Step 3, then type `docker compose up`; it starts in under a minute.
@@ -544,6 +546,7 @@ docs/              User and technical documentation, images, this document
 | Camera | Live tests on a laptop webcam: head down, head turned, recovery. Native build on macOS and in Docker. Rep counter checked with a stand-in camera. | Head-down works under supported conditions. Rep accuracy is not yet measured. |
 | Install | Fresh clone, then `docker compose up --build`, then health, drills, tracking status and a frame request | Passed on macOS |
 | Backup | Backup, `docker compose down -v`, restore, then the guest's data is back | Passed, including the Windows `docker compose cp` variant |
+| ZIP install (Dec 9) | Downloaded the GitHub ZIP into an empty folder, built with no cache, followed START-HERE. Then 30 scripted checks (pages, API proxy, camera engine, 4 drills, workouts, sessions, pause, finish, history, guest isolation), a full workout in the browser, backup, wipe, restore and restart | Passed on macOS. Ready about 2 minutes after the command. 30 of 30 checks. A camera frame took about 100 ms. Windows and Linux not tested by the team. |
 
 ### How to extend it
 
