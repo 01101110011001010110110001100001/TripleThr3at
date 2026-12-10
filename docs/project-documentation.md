@@ -501,6 +501,12 @@ Linear cycles 1–7. Each issue had an owner and a point estimate.
 Each Tuesday we showed Professor Huang working screens and turned his feedback
 into issues for the next sprint.
 
+**Client training.** We didn't hold a separate formal training session. Instead,
+we showed Professor Huang each part working on its own during the weekly demos.
+The final presentation on December 10 is his first look at the whole system
+running together, and the User Guide (tabs 1–2) is the written training
+material.
+
 ### Milestones
 
 | Date | Milestone |
