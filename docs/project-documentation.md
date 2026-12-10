@@ -588,7 +588,7 @@ original plan held up.*
 
 ### How we worked
 
-We used **Scrum** with one-week sprints that ran Tuesday to Tuesday, tracked as
+We used an **Agile** process, specifically **Scrum**, with one-week sprints that ran Tuesday to Tuesday, tracked as
 Linear cycles 1–7. Each issue had an owner and a point estimate.
 
 - Nela was product owner: interface, accessibility, audio, voice, recommendations
@@ -648,7 +648,7 @@ predicted the bottleneck well:
   browser had to agree on data and timing.
 - Schedule pressure showed up as the flat burndown and a heavy final week.
 
-**Lifecycle model.** Scrum with weekly client demos worked well for the interface:
+**Lifecycle model.** Agile (Scrum) with weekly client demos worked well for the interface:
 feedback became changes within a week. It worked less well for integration,
 because "Done" on one person's ticket didn't mean the whole app worked.
 
