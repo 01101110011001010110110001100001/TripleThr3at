@@ -96,7 +96,7 @@ private:
 
     // Head reference thresholds: hold within this much of the running
     // average for this long. Kept well under the head-down threshold (a nose
-    // drop of 0.15 shoulder widths, see vision_engine)
+    // drop of 0.30 shoulder widths, see vision_engine)
     static constexpr float headTolerance_ = 0.08f;
 
     static constexpr int requiredHeadMilliseconds_ = 1500;

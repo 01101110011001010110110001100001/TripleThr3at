@@ -719,9 +719,12 @@ void VisionEngine::updateHeadTracking(
     head.pitchDelta.confidence = confidence;
 
     // How far the nose has dropped toward the shoulder line since the neutral
-    // reference, in shoulder widths. Separate thresholds prevent flickering.
+    // reference, in shoulder widths. Measured live: head up and still stays
+    // within about 0.1 of the reference, head turns barely move it, and
+    // looking down at the floor moves it about 0.55-0.6. Separate thresholds
+    // prevent flickering.
     const float threshold =
-        headWasDown_ ? 0.08f : 0.15f;
+        headWasDown_ ? 0.18f : 0.30f;
 
     const bool down =
         delta >= threshold;

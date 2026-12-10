@@ -33,8 +33,10 @@ void Calibration::resetHeadReference()
 }
 
 // Learn the player's neutral (head-up) position: the average head pitch
-// ratio over a stretch of frames where it holds steady. Independent of the
-// body calibration, so it can finish before or after it.
+// ratio over a stretch of frames where it holds steady. Only once the body
+// calibration has passed, so the player is standing back in full view: learnt
+// earlier, it caught people leaning in to the laptop, a half-down reference
+// that real head drops barely cleared.
 void Calibration::updateHeadReference(
     const PoseMeasurements& pose
 )
@@ -46,9 +48,10 @@ void Calibration::updateHeadReference(
 
     const auto& ratio = pose.headPitchRatio;
 
-    // Requires good light, a detected player and a confident head reading
-    // (nose and both shoulders)
-    if (!measurements_.lightingAcceptable ||
+    // Requires the body calibration, good light, a detected player and a
+    // confident head reading (nose and both shoulders)
+    if (!measurements_.calibrated ||
+        !measurements_.lightingAcceptable ||
         !pose.detected ||
         !ratio.available() ||
         !isfinite(ratio.value.value()) ||
