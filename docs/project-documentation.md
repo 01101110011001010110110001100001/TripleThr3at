@@ -1,10 +1,15 @@
 # StickSmart: Project Documentation
 
-**Triple Thr3at** · Hockey Training Assistant · CSC 43000 · Fall 2026
-Nela Suljic · Kemuel Atayi · Ethan Fountain
+**Triple Thr3at** · Hockey Training Assistant
+
+CSC 43000 · Fall 2026
+
+Team: Nela Suljic · Kemuel Atayi · Ethan Fountain
+
 Client: Professor Huang
 
 Source code: <https://github.com/01101110011001010110110001100001/TripleThr3at>
+
 Release documented here: **v1.3.0** (December 9, 2026)
 
 ---
