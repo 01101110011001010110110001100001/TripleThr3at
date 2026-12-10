@@ -16,6 +16,9 @@ It's made of:
 browser app on its own: workouts and progress work and are saved in your browser,
 but there's no camera tracking.
 
+**New here? Open [START-HERE.md](START-HERE.md)** for step-by-step setup from the ZIP, with no
+technical knowledge needed.
+
 ---
 
 ## Run it on your machine (Mac, Windows, Linux)

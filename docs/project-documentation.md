@@ -5,7 +5,7 @@ Nela Suljic · Kemuel Atayi · Ethan Fountain
 Client: Professor Huang
 
 Source code: <https://github.com/01101110011001010110110001100001/TripleThr3at>
-Release documented here: **v1.2.1** (December 9, 2026)
+Release documented here: **v1.3.0** (December 9, 2026)
 
 ---
 
@@ -13,26 +13,46 @@ Release documented here: **v1.2.1** (December 9, 2026)
 
 **Spine label:** TRIPLE THR3AT · StickSmart · CSC 43000 · Fall 2026
 
+How to read this binder: it has three parts. Each part starts with a title
+page that says what the part is for and who should read it. Each of the eight
+tabs then starts on a new page.
+
 | Tab | Section | Page heading |
 |---|---|---|
-| 1 | User Guide | User Guide: getting started |
+| (front) | | Cover page, these contents |
+| 1 | User Guide | Part 1 title page, then Getting started and installing |
 | 2 | User Guide | Using the app |
-| 3 | Technical Manual | Architecture |
+| 3 | Technical Manual | Part 2 title page, then Architecture |
 | 4 | Technical Manual | App flow (UML) |
 | 5 | Technical Manual | Database (E/R diagram) |
 | 6 | Technical Manual | Coding standards and code map |
-| 7 | Project Retrospective | Project retrospective: timeline |
+| 7 | Project Retrospective | Part 3 title page, then Timeline, Gantt and burndown |
 | 8 | Project Retrospective | Lessons learned, works cited and AI use |
 
-The digital submission is the GitHub repository at the tag `v1.2.1`. It holds all
-source code, every file needed to install the app, and the installation
-instructions (the README's **Run it on your machine** section).
+**Digital submission.** The submitted ZIP is the GitHub release **v1.3.0**
+(Releases → v1.3.0 → *Source code (zip)*). It holds all the source code and every
+file needed to install and run the app, including the camera models. Inside it,
+**START-HERE.md** gives the same step-by-step installation as Tab 1.
 
 ---
 
 # PART 1 · USER GUIDE
 
+**Who this part is for:** anyone who wants to install StickSmart and train with
+it. No technical knowledge is needed.
+
+**What's in it:**
+
+- **Tab 1 · Getting started.** What StickSmart does, the words it uses, the four
+  drills, and how to install and open it from the ZIP, step by step.
+- **Tab 2 · Using the app.** Building a workout, training with or without the
+  camera, voice control, reading your results, settings, and tasks done outside
+  the app: stopping it, the phone demo, backups and fixing problems.
+
 ## Tab 1 · Getting started
+
+*This tab explains what StickSmart is and walks you through installing it and
+opening it for the first time.*
 
 ### What StickSmart does
 
@@ -77,24 +97,55 @@ steps, and a moving diagram.
 
 ### What you need
 
-- A computer with **Docker Desktop** (Windows, macOS or Linux), set up once by
-  following the README.
+- A Mac or Windows computer (Linux works too) with about 5 GB of free space and
+  an internet connection for the first start.
 - A recent browser: Chrome, Edge, Firefox or Safari.
-- For camera coaching, a webcam or phone camera, and 2–3 m (7–10 ft) of floor
-  space with light in front of you.
-- A stick, a puck or training ball, and 2–4 markers such as cones or shoes.
+- For camera coaching, a webcam, and 2–3 m (7–10 ft) of floor space with light
+  in front of you.
+- To train: a stick, a puck or training ball, and 2–4 markers such as cones or
+  shoes.
 
-### Opening the app
+### Installing StickSmart from the ZIP
 
-1. Start Docker Desktop.
-2. In the project folder, run `docker compose up`. The first run takes 3–5
-   minutes. After that it starts in seconds.
-3. Open **http://localhost:8080** in your browser.
-4. You start as a **Guest**. There's nothing to sign up for.
+These steps take about 15 minutes the first time, most of it waiting. You don't
+need Python, MySQL or a compiler. One free program, **Docker Desktop**, builds
+and runs everything.
 
-To check that it worked, look at the bottom of **Home** or **Progress**. It should
-say **Database connected**. If it says **Database unavailable**, wait a few
-seconds and reload the page.
+**Step 1. Install Docker Desktop (one time only).**
+
+1. Download Docker Desktop from <https://www.docker.com/products/docker-desktop/>
+   (Mac with Apple chip, Mac with Intel chip, or Windows).
+2. Open the downloaded file and follow the installer. On Windows, if it asks to
+   turn on **WSL 2**, say yes, and restart if asked.
+3. Open Docker Desktop, accept the terms, and skip signing in.
+4. Wait until it says **Engine running**. Leave it open.
+
+**Step 2. Unzip the folder.** Double-click the ZIP. Move the folder it makes
+(named like `TripleThr3at-1.3.0`) to your Desktop.
+
+**Step 3. Open a command window in the folder.**
+
+- **Mac:** open **Terminal** (⌘ Space, type `Terminal`, Return). Type `cd` and
+  one space, drag the StickSmart folder into the window, and press Return.
+- **Windows:** open the folder in File Explorer, click the address bar, type
+  `powershell`, and press Enter.
+
+**Step 4. Start StickSmart.** Type this and press Return or Enter:
+
+```
+docker compose up --build
+```
+
+The first time takes about 5–10 minutes while lots of text scrolls by. It's
+ready when the text stops scrolling for about 10 seconds. Leave this window
+open: closing it stops StickSmart.
+
+**Step 5. Open the app.** In your browser, go to **http://localhost:8080**.
+StickSmart opens on Home as a **Guest**; there's nothing to sign up for. If the
+page says **Database unavailable**, wait 10 seconds and reload.
+
+**Later:** to stop, press **Ctrl + C** in the command window. To start again, do
+Step 3, then type `docker compose up`; it starts in under a minute.
 
 **No installation:** the public site
 <https://01101110011001010110110001100001.github.io/TripleThr3at/> runs the same
@@ -103,6 +154,9 @@ screens in your browser, with no camera and no database.
 ![Home screen](images/home.jpg)
 
 ## Tab 2 · Using the app
+
+*This tab walks through one workout from start to finish, then covers settings
+and the tasks you do outside the app.*
 
 ### 1. Build a workout
 
@@ -270,10 +324,23 @@ stored in the local MySQL database, tied to an anonymous guest token.
 
 # PART 2 · TECHNICAL MANUAL
 
-This part is for a developer who takes over StickSmart. It explains what each
-piece does, where its code lives, and how the pieces connect.
+**Who this part is for:** a developer or another team taking over StickSmart.
+It explains what each piece does, where its code lives, and how the pieces
+connect, mostly with diagrams.
+
+**What's in it:**
+
+- **Tab 3 · Architecture.** The system diagram, the technologies, the Docker
+  services, how a camera frame is processed, and every API endpoint.
+- **Tab 4 · App flow.** UML use-case and state-machine diagrams, and what each
+  frontend file does.
+- **Tab 5 · Database.** The E/R diagram and what each table stores.
+- **Tab 6 · Coding standards.** The repository layout, the team's conventions,
+  how everything was tested, and how to extend the app.
 
 ## Tab 3 · Architecture
+
+*This tab shows the parts of StickSmart and how they talk to each other.*
 
 ![Architecture](images/manual/architecture.png)
 
@@ -344,6 +411,9 @@ http://localhost:8000/docs.
 
 ## Tab 4 · App flow
 
+*This tab shows what a player can do (use cases) and how a workout moves from
+one state to the next.*
+
 ### Use cases
 
 ![Use cases](images/manual/use-cases.png)
@@ -380,6 +450,9 @@ active time passed. **Skip** marks a drill skipped, never completed.
 | `prefs.js` · `diagram.js` | Settings · animated drill diagrams. |
 
 ## Tab 5 · Database
+
+*This tab shows the database design: the tables, how they relate, and how the
+design changed during the project.*
 
 ![E/R diagram](images/manual/er-diagram.png)
 
@@ -421,6 +494,9 @@ one Docker stack. Sessions were split from workouts (`training_sessions` and
 results.
 
 ## Tab 6 · Coding standards and code map
+
+*This tab shows where the code lives, the rules the team followed when writing
+it, how it was tested, and how to change it.*
 
 ### Repository layout
 
@@ -486,7 +562,21 @@ docs/              User and technical documentation, images, this document
 
 # PART 3 · PROJECT RETROSPECTIVE
 
+**Who this part is for:** the instructor and client, and any future team. It
+looks back at how the project was planned and run, and what we learned.
+
+**What's in it:**
+
+- **Tab 7 · Timeline.** How we worked, the milestones, the Gantt and burndown
+  charts, and how our risk analysis, lifecycle model, database design and
+  platform choices worked out.
+- **Tab 8 · Lessons learned.** What went right, what went wrong, what we would
+  do differently, next steps, and the works cited, including our use of AI.
+
 ## Tab 7 · Project retrospective: timeline
+
+*This tab shows how the semester went: our process, the schedule, and how the
+original plan held up.*
 
 ### How we worked
 
@@ -522,7 +612,7 @@ material.
 | Dec 1 | Release v1.0.0: one-command local stack |
 | Dec 2–3 | API, MySQL persistence and calibrated head-down detection integrated |
 | Dec 8 | Backend report, deployment, backup and handoff closed. TRI-22 canceled. |
-| Dec 9 | Camera V2, live rep estimates, phone demo, mobile workout layout. Releases v1.2.0 and v1.2.1 (final submission, with the AI citation). |
+| Dec 9 | Camera V2, live rep estimates, phone demo, mobile workout layout, final documentation. Release v1.3.0 (final submission). |
 | Dec 10 | Final presentation |
 
 ### Gantt chart
@@ -581,6 +671,8 @@ The changes were:
 - We added a guest mode instead of accounts, so anyone can try it at once.
 
 ## Tab 8 · Lessons learned
+
+*This tab sums up what went right, what went wrong, and what we would change.*
 
 ### What went right
 
